@@ -316,6 +316,10 @@ class Config(context: Context) : BaseConfig(context) {
         get() = prefs.getBoolean(CARD_WATERMARKS, true)
         set(value) = prefs.edit().putBoolean(CARD_WATERMARKS, value).apply()
 
+    var portraitOnly: Boolean
+        get() = prefs.getBoolean(PORTRAIT_ONLY, true)
+        set(value) = prefs.edit().putBoolean(PORTRAIT_ONLY, value).apply()
+
     var cardDefaultNumberFirst: Boolean
         get() = prefs.getBoolean(CARD_DEFAULT_NUMBER_FIRST, true)
         set(value) = prefs.edit().putBoolean(CARD_DEFAULT_NUMBER_FIRST, value).apply()

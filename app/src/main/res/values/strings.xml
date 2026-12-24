@@ -552,6 +552,10 @@
     <string name="card_color_calls">Call-history tile</string>
     <string name="card_color_value">Values</string>
     <string name="card_color_label">Labels under the values</string>
+    <!-- UI page: Screen (+143) -->
+    <string name="screen_section">Screen</string>
+    <string name="portrait_only">Portrait only</string>
+    <string name="portrait_only_desc">The app stays upright and never turns with the phone, however it is folded. Off: every screen follows the phone.</string>
     <string name="card_color_default_star">Default-number star</string>
     <string name="card_default_number_first">Default number first</string>
     <string name="card_default_number_first_desc">A contact with several numbers shows a star on each number’s tile: tap it to make that number the default — the one a tap on a favorite, a swipe and the call button dial. Its tile gets the thick frame and, with this on, is listed first.</string>

@@ -78,6 +78,7 @@ import org.fossify.contacts.dialogs.pickRinAccount
 import org.fossify.contacts.helpers.MAX_CARD_TILE_FILL
 import org.fossify.contacts.helpers.PHONE_PILL_COUNT
 import org.fossify.contacts.helpers.PILL_ACTION_SMS
+import org.fossify.contacts.helpers.ScreenOrientation
 import org.fossify.contacts.helpers.ROUTE_OFF
 import org.fossify.contacts.helpers.TEMPORARY_VISIBILITY_MINUTE_CHOICES
 import org.fossify.contacts.helpers.ROUTE_RIN
@@ -332,6 +333,7 @@ class ThemeActivity : SimpleActivity() {
         val reach = ThemeSlot.SECTION_ICON_REACH
 
         section("language", R.string.theme_app_language, R.drawable.ic_globe_vector, words) { addLanguageSection(stepPx) }
+        section("screen", R.string.screen_section, CR.drawable.ic_orientation_portrait_vector, frame) { addScreenSection(stepPx) }
         section("exim", R.string.eim_title, CR.drawable.ic_share_vector, reach) { addExportImportSection(primaryColor, stepPx) }
         section("private", R.string.private_contacts_section, CR.drawable.ic_lock_vector, base) { addPrivateContactsSection(primaryColor, stepPx) }
         section("maintenance", R.string.maintenance_section, CR.drawable.ic_reset_vector, ThemeSlot.SECTION_ICON_WARNING) {
@@ -874,6 +876,20 @@ class ThemeActivity : SimpleActivity() {
             getString(R.string.app_language_row, appLanguageLabel()), getString(R.string.app_language_desc), stepPx,
             main = true, icon = RowIcon.LANGUAGE,
         ) { showAppLanguagePicker() }
+    }
+
+    // ---- Screen: the orientation (helpers/ScreenOrientation) ----
+
+    private fun addScreenSection(stepPx: Int) {
+        addSwitchRow(
+            title = getString(R.string.portrait_only),
+            checked = config.portraitOnly,
+            indent = stepPx,
+            description = getString(R.string.portrait_only_desc),
+        ) {
+            config.portraitOnly = it
+            ScreenOrientation.apply(this)
+        }
     }
 
     // ---- Buttons: dialog buttons as pills (commons sk12) ----

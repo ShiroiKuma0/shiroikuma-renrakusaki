@@ -521,6 +521,9 @@
     <string name="card_color_calls">発着信履歴のタイル</string>
     <string name="card_color_value">値</string>
     <string name="card_color_label">値の下のラベル</string>
+    <string name="screen_section">画面</string>
+    <string name="portrait_only">縦向きに固定</string>
+    <string name="portrait_only_desc">端末をどの向きにしても、どの折りたたみ状態でも、アプリは縦向きのままで回転しません。オフにすると、各画面は端末の向きに従います。</string>
     <string name="card_color_default_star">既定の番号の星</string>
     <string name="card_default_number_first">既定の番号を先頭に</string>
     <string name="card_default_number_first_desc">番号が複数ある連絡先では、各番号のタイルに星が表示されます。星をタップするとその番号が既定になり、お気に入りのタップ、スワイプ、発信ボタンでその番号に発信します。既定の番号のタイルは太い枠になり、これをオンにすると先頭に並びます。</string>

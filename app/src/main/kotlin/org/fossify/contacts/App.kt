@@ -15,6 +15,8 @@ class App : FossifyApp() {
         // The language chosen on the UI page, before any activity draws: EMUI forgets the per-app locale
         // across a sideload update.
         reassertAppLanguage()
+        // "Portrait only" (UI page → Screen): every activity is held upright as it is created and shown.
+        org.fossify.contacts.helpers.ScreenOrientation.install(this)
         // Apply the default black/yellow look once, before any activity themes itself.
         seedBlackYellowThemeIfNeeded()
         // Rewrite any persisted material-yellow color to pure yellow once (palette change).
