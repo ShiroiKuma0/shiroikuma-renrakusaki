@@ -2,6 +2,9 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 import org.jetbrains.kotlin.konan.properties.Properties
 import java.io.FileInputStream
+import java.time.Instant
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
 
 plugins {
     alias(libs.plugins.android)
@@ -22,12 +25,46 @@ fun hasSigningVars(): Boolean {
             && providers.environmentVariable("SIGNING_STORE_PASSWORD").orNull != null
 }
 
-// Our build counter on top of the upstream version. gradle.properties keeps it as a plain int (the
-// auto-increment below rewrites it), but every name it appears in renders it zero-padded to three
-// digits — 1.6.0+079, not 1.6.0+79 — so version names, APK file lists and release tags sort in build
-// order instead of lexically (+100 before +79).
-val forkBuildNumber = project.property("BUILD_NUMBER").toString().toInt()
-val forkVersionName = "${project.property("VERSION_NAME")}+%03d".format(forkBuildNumber)
+// 白い熊 fork version: <upstream VERSION_NAME>+<pin>+<NNN>, e.g. 1.6.0+2026-07-27.23-42.g6ce54d44+143.
+// - The pin (global git-versioning skill) names the upstream commit `custom` is rebased onto: the
+//   merge-base of HEAD and `main` (the upstream mirror) — not our HEAD, not main's tip — with that
+//   commit's committer time in UTC, so versions sort in the order of our syncs. Without git or a local
+//   `main` the pin is empty; the build never fails over it.
+// - NNN is BUILD_NUMBER, zero-padded in names only. It counts on one base: on a new base (the
+//   merge-base differs from FORK_BASE) the build is +000.
+// - The version code is FORK_VERSION_CODE, a plain number that only rises; nothing computes it.
+// buildFoss writes all three back to gradle.properties for the next build.
+val repoRootDir: File = project.rootDir
+fun gitOutput(vararg command: String): String = try {
+    providers.exec {
+        commandLine(*command)
+        workingDir = repoRootDir
+        isIgnoreExitValue = true
+    }.standardOutput.asText.get().trim()
+} catch (e: Exception) {
+    println("Git command [${command.joinToString(" ")}] failed [$e]")
+    ""
+}
+
+val upstreamBaseSha = gitOutput("git", "merge-base", "HEAD", "main").take(8)
+val upstreamBaseStamp = if (upstreamBaseSha.length == 8) {
+    gitOutput("git", "show", "-s", "--format=%ct", upstreamBaseSha).toLongOrNull()?.let {
+        Instant.ofEpochSecond(it).atZone(ZoneOffset.UTC).format(DateTimeFormatter.ofPattern("yyyy-MM-dd.HH-mm"))
+    } ?: ""
+} else {
+    ""
+}
+val upstreamPin = when {
+    upstreamBaseSha.length != 8 -> ""
+    upstreamBaseStamp.length == 16 -> "+$upstreamBaseStamp.g$upstreamBaseSha"
+    else -> "+g$upstreamBaseSha" // git is there, but the timestamp lookup failed
+}
+
+val forkBase = project.property("FORK_BASE").toString()
+val isNewBase = upstreamBaseSha.length == 8 && upstreamBaseSha != forkBase
+val forkBuildNumber = if (isNewBase) 0 else project.property("BUILD_NUMBER").toString().toInt()
+val forkVersionCode = project.property("FORK_VERSION_CODE").toString().toInt()
+val forkVersionName = "${project.property("VERSION_NAME")}$upstreamPin+%03d".format(forkBuildNumber)
 
 base {
     archivesName = "shiroikuma-renrakusaki_${forkVersionName}_arm64-v8a"
@@ -41,7 +78,7 @@ android {
         minSdk = project.libs.versions.app.build.minimumSDK.get().toInt()
         targetSdk = project.libs.versions.app.build.targetSDK.get().toInt()
         versionName = forkVersionName
-        versionCode = project.property("VERSION_CODE").toString().toInt() * 10000 + forkBuildNumber
+        versionCode = forkVersionCode
         ksp {
             arg("room.schemaLocation", "$projectDir/schemas")
         }
@@ -143,7 +180,7 @@ detekt {
 }
 
 tasks.register("buildFoss") {
-    description = "Build foss release APK, copy to ~/tmp, and adb push to phone"
+    description = "Build the signed foss release APK, copy it to ~/tmp, and raise the fork counters"
     dependsOn("assembleFossRelease")
     doLast {
         val apkName = "shiroikuma-renrakusaki_${forkVersionName}_arm64-v8a.apk"
@@ -154,30 +191,19 @@ tasks.register("buildFoss") {
             val targetFile = File(targetDir, apkName)
             apk.copyTo(targetFile, overwrite = true)
             println("\u001b[1;36m>>> ~/tmp/$apkName\u001b[0m")
-
-            ProcessBuilder("bash", "-c", """
-                for i in 1 2 3; do paplay /usr/share/sounds/freedesktop/stereo/complete.oga; done
-                echo -e '\033[1;33;5m>>> CONNECT YOUR PHONE VIA USB AND ENABLE ADB <<<\033[0m'
-                read -p ${'$'}'\033[1;33m>>> Push to phone? (y/n) \033[0m' ans
-                if [[ "${'$'}ans" =~ ^[Yy]${'$'} ]]; then
-                    adb shell mkdir -p /sdcard/tmp
-                    adb push '${targetFile.absolutePath}' '/sdcard/tmp/$apkName'
-                    echo -e '\033[1;32m>>> Pushed to /sdcard/tmp/$apkName\033[0m'
-                else
-                    echo "Skipped adb push."
-                fi
-            """.trimIndent()).inheritIO().start().waitFor()
         }
 
-        // Auto-increment BUILD_NUMBER for next build (stored unpadded; only names pad it)
+        // The next build's numbers (the counter is stored unpadded; only names pad it)
         val propsFile = rootProject.file("gradle.properties")
-        val currentBuildNumber = forkBuildNumber
-        val nextBuildNumber = currentBuildNumber + 1
-        propsFile.writeText(propsFile.readText().replace(
-            "BUILD_NUMBER=$currentBuildNumber",
-            "BUILD_NUMBER=$nextBuildNumber"
-        ))
-        println("\u001b[1;36m>>> BUILD_NUMBER bumped to $nextBuildNumber\u001b[0m")
+        var props = propsFile.readText()
+        fun put(key: String, value: String) {
+            props = props.replace(Regex("(?m)^$key=.*$"), "$key=$value")
+        }
+        put("BUILD_NUMBER", (forkBuildNumber + 1).toString())
+        put("FORK_VERSION_CODE", (forkVersionCode + 1).toString())
+        if (isNewBase) put("FORK_BASE", upstreamBaseSha)
+        propsFile.writeText(props)
+        println("\u001b[1;36m>>> next build: +%03d, version code ${forkVersionCode + 1}\u001b[0m".format(forkBuildNumber + 1))
     }
 }
 
