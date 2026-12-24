@@ -6,11 +6,11 @@
 
 **A black-and-yellow, deeply customizable contacts app — your list, your layout, your colors.**
 
-A fork of [Fossify Contacts](https://github.com/FossifyOrg/Contacts) with **major additions**: private contacts that stay private yet can be made visible to other apps one by one, every Android contact field shown, editable and backed up, a duplicate cleaner, Japanese-aware gojūon sorting with letter sections, a 詳 detail mode showing each contact's last call & message, a granular black/`#FFFF00` theming system, a fully configurable multi-column contacts list, one bottom bar shared with the Phone and SIP-phone forks, calling through a SIP account from badges on every number, swipe a contact — a row or a tile — to call it by the route you gave that side, a contact card of tiles with one-touch call pills under every number, a settings page that folds and reorders, pill menus, tap-to-dial on the Favorites grid while the car is connected, a default call route per contact (a SIM or a SIP account), category export/import, and a headless backup the companion task runner drives — including a data door that lets this app be restored, contacts and all, onto a wiped phone.
+A fork of [Fossify Contacts](https://github.com/FossifyOrg/Contacts) with **major additions**: private contacts that stay private yet can be made visible to other apps one by one, every Android contact field shown, editable and backed up, a duplicate cleaner, Japanese-aware gojūon sorting with letter sections, a 詳 detail mode showing each contact's last call & message, a granular black/`#FFFF00` theming system, a fully configurable multi-column contacts list, one bottom bar shared with the Phone and SIP-phone forks, calling through a SIP account from badges on every number, swipe a contact — a row or a tile — to call it by the route you gave that side, a contact card of tiles with one-touch call pills under every number and a star that sets the default number, a settings page that folds and reorders, pill menus, tap-to-dial on the Favorites grid while the car is connected, a default call route per contact (a SIM or a SIP account), category export/import, and a headless backup the companion task runner drives — including a data door that lets this app be restored, contacts and all, onto a wiped phone.
 
 Installs **side-by-side** with Fossify Contacts (app id `shiroikuma.renrakusaki`) — keep both.
 
-**📥 Latest release: [`1.6.0+141`](https://github.com/ShiroiKuma0/shiroikuma-renrakusaki/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-renrakusaki/releases)
+**📥 Latest release: [`1.6.0+2026-07-27.23-42.g6ce54d44+144`](https://github.com/ShiroiKuma0/shiroikuma-renrakusaki/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-renrakusaki/releases)
 
 </div>
 
@@ -33,6 +33,9 @@ Every contact photo carries a **badge**: a crossed-out lock for a system contact
 A contact opens as a card of **tiles**: the whole photo beside the name, then one tile per phone number, then mail, addresses, notes and the rest, each kind in its own colour. Under **every number** sit its call pills — SIM 1, SIM 2, a SIP account, *Write* — and which five actions those are is yours to set, so one tap calls any number by any route.
 
 ---
+
+## ⭐ The default number, set where you see it
+A contact with several numbers shows a **star on each number's tile**. Tap it and that number is the default — the one a tap on a favorite, a swipe and the call button dial. Its tile gets the thick frame and moves to the top of the card; a second tap clears it.
 
 ## 🗂️ Every field, kept — and backed up
 Android contacts can hold far more than the Fossify editor ever showed: a **reading for every name part**, **relationships** (spouse, parent, assistant… or your own label), **internet-call (SIP) addresses**, an organization's **department, job description, office, reading and ticker symbol**, a **custom label on any date**, and **send calls straight to voicemail**. All of it is now shown, editable, and part of the contact itself — for private contacts as much as system ones — and everything rarer is kept verbatim and written back. A vCard backup carries every bit of it, so a restore brings the contact back complete.
@@ -123,6 +126,9 @@ This app, the Phone fork (`shiroikuma.denwa`) and the SIP-phone fork 白い熊 �
 Every menu row — the toolbar ⋮, the selection menu, submenus — is an **outlined pill with its icon**, the icon coloured by what the row does: call green, message blue, contact cyan, copy and share orange, view and settings yellow, block magenta, delete red. A › marks a row that opens something; a toggle is a plain row with an outlined switch.
 
 ---
+
+## 🌐 Your language, and upright
+**App language** is the first section of the settings page: 日本語 and English pinned on top, then every language the app is at least four fifths translated into — 47 in all, each with its flag — and “System default”. **Portrait only** keeps the app upright however the phone is held or folded; one switch turns it off.
 
 ## 🧩 Side-by-side, no nags
 A distinct app id (`shiroikuma.renrakusaki`) lets this run alongside the official build. It links against a **patched Fossify Commons** (`7.1.3-sk2`) that strips upstream's anti-tamper "fake version" / sideloading dialog and adds black/yellow CAB & menu fixes, styled toasts, and a stale-source import fallback — so the fork runs clean instead of nagging that it's "fake."

@@ -15,7 +15,10 @@ is a plain number that rises by one with every build. Until 2026-12-24 this hist
 
 ## Unreleased
 
-Built on the `upstream/main` commit `6ce54d44` (2026-07-27), upstream version `1.6.0`.
+## 1.6.0+2026-07-27.23-42.g6ce54d44+144 — 2026-12-24
+
+Built on the `upstream/main` commit `6ce54d44` (2026-07-27), upstream version `1.6.0`. Since `1.6.0+141`;
+the builds `1.6.0+142` and `…+143` between them were not released.
 
 ### 白い熊 連絡先
 
@@ -24,24 +27,31 @@ Built on the `upstream/main` commit `6ce54d44` (2026-07-27), upstream version `1
   that number the default — the one a tap on a favorite, a swipe and the call button dial — and a tap
   on the filled star clears it. The default number’s tile has the thick frame and is listed first
   (UI page → Contact card → *Default number first*; the star’s colour is *Default-number star*). The
-  choice is written to every entry behind the card. (Built in `1.6.0+142`.)
+  choice is written to every entry behind the card, and to the platform’s own default-number flag on a
+  contact in system storage.
 - **“App language” has the settled dialog of 2026-11-27:** 日本語 and English as two pinned pills that
   never scroll, under them a framed box that scrolls by itself with “System default” first, a bundled
-  flag (Noto Color Emoji) on every pill and row, and the Cancel pill. The list of languages is
-  unchanged: Japanese and English. (Built in `1.6.0+142`.)
-- **“App language” lists 47 languages** (from `+144`): 日本語 and English as before, and in the box every
-  language that has four fifths or more of upstream’s strings — one row per language, each with the flag
-  of its country: العربية, Azərbaycan, Беларуская, Български, Català, Čeština, Dansk, Deutsch, Ελληνικά,
-  Esperanto, Español, Eesti, Euskara, فارسی, Suomi, Français, Gaeilge, Galego, עברית, हिन्दी, Hrvatski,
-  Magyar, Indonesia, Italiano, Taqbaylit, 한국어, Lietuvių, മലയാളം, Norsk bokmål, Nederlands, Occitan,
-  Polski, Português (Brasil), Română, Русский, Slovenčina, Slovenščina, Српски, Svenska, ไทย, Türkçe,
+  flag (Noto Color Emoji) on every pill and row, and the Cancel pill.
+- **“App language” lists 47 languages:** 日本語 and English, and in the box every language that has four
+  fifths or more of upstream’s strings — one row per language, each with the flag of its country:
+  العربية, Azərbaycan, Беларуская, Български, Català, Čeština, Dansk, Deutsch, Ελληνικά, Esperanto,
+  Español, Eesti, Euskara, فارسی, Suomi, Français, Gaeilge, Galego, עברית, हिन्दी, Hrvatski, Magyar,
+  Indonesia, Italiano, Taqbaylit, 한국어, Lietuvių, മലയാളം, Norsk bokmål, Nederlands, Occitan, Polski,
+  Português (Brasil), Română, Русский, Slovenčina, Slovenščina, Српски, Svenska, ไทย, Türkçe,
   Українська, Tiếng Việt, 中文 (简体) and 中文 (繁體). The fork’s own screens are in Japanese and English;
   another language shows those in English.
 - **“Portrait only”**, a new switch in a new section *Screen* of the UI page, on by default: the app
   stays upright and never turns with the phone, in every fold state. Off, every screen follows the
   phone as before.
-- **Version:** the name now carries the upstream commit (`1.6.0+2026-07-27.23-42.g6ce54d44+143`), and
-  the version code is a plain number, from 130143.
+- **Version:** the name now carries the upstream commit the fork is rebased on, and the version code is
+  a plain number that rises by one with every build (this build: 130144). The build counter starts
+  again at `+000` on every new upstream commit.
+- **Repository:** our changelog is this file, `CHANGELOG-shiroikuma.md`; upstream’s `CHANGELOG.md` is
+  back to upstream’s text.
+
+### Upstream Fossify Contacts
+
+Nothing new: the same upstream commit as `1.6.0+141`.
 
 ## 1.6.0+141 — 2026-11-26
 
