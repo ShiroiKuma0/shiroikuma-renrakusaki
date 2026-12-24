@@ -113,10 +113,17 @@ fun Application.applyAppLanguage() {
     resources.updateConfiguration(changed, resources.displayMetrics)
 }
 
-/** The language's name in that language — 日本語, Čeština. */
-private fun languageName(tag: String): String {
+/**
+ * The language's name in that language — 日本語, Čeština. With [withScript] the script is named as well, for
+ * a language offered in two of them: 中文 (简体), 中文 (繁體).
+ */
+private fun languageName(tag: String, withScript: Boolean = false): String {
     val locale = Locale.forLanguageTag(tag)
-    return locale.getDisplayLanguage(locale).replaceFirstChar { it.titlecase(locale) }
+    val name = locale.getDisplayLanguage(locale).replaceFirstChar { it.titlecase(locale) }
+    if (!withScript) return name
+    val full = ULocale.addLikelySubtags(ULocale.forLanguageTag(tag))
+    val script = full.getDisplayScript(full)
+    return if (script.isEmpty()) name else "$name ($script)"
 }
 
 // The country a tag stands for (its own, or the likeliest one for a bare language), named in that language,
@@ -154,24 +161,36 @@ private fun Context.ring(chosen: Boolean): Drawable {
     }
 }
 
+// The flag files (tools/sk_flags.py), by country. Named one by one, so that resource shrinking keeps them.
+private val FLAGS = mapOf(
+    "az" to R.drawable.sk_flag_az, "bg" to R.drawable.sk_flag_bg, "br" to R.drawable.sk_flag_br,
+    "by" to R.drawable.sk_flag_by, "cn" to R.drawable.sk_flag_cn, "cz" to R.drawable.sk_flag_cz,
+    "de" to R.drawable.sk_flag_de, "dk" to R.drawable.sk_flag_dk, "dz" to R.drawable.sk_flag_dz,
+    "ee" to R.drawable.sk_flag_ee, "eg" to R.drawable.sk_flag_eg, "es" to R.drawable.sk_flag_es,
+    "fi" to R.drawable.sk_flag_fi, "fr" to R.drawable.sk_flag_fr, "gr" to R.drawable.sk_flag_gr,
+    "hr" to R.drawable.sk_flag_hr, "hu" to R.drawable.sk_flag_hu, "id" to R.drawable.sk_flag_id,
+    "ie" to R.drawable.sk_flag_ie, "il" to R.drawable.sk_flag_il, "in" to R.drawable.sk_flag_in,
+    "ir" to R.drawable.sk_flag_ir, "it" to R.drawable.sk_flag_it, "jp" to R.drawable.sk_flag_jp,
+    "kr" to R.drawable.sk_flag_kr, "lt" to R.drawable.sk_flag_lt, "nl" to R.drawable.sk_flag_nl,
+    "no" to R.drawable.sk_flag_no, "pl" to R.drawable.sk_flag_pl, "ro" to R.drawable.sk_flag_ro,
+    "rs" to R.drawable.sk_flag_rs, "ru" to R.drawable.sk_flag_ru, "se" to R.drawable.sk_flag_se,
+    "si" to R.drawable.sk_flag_si, "sk" to R.drawable.sk_flag_sk, "th" to R.drawable.sk_flag_th,
+    "tr" to R.drawable.sk_flag_tr, "tw" to R.drawable.sk_flag_tw, "ua" to R.drawable.sk_flag_ua,
+    "us" to R.drawable.sk_flag_us, "vn" to R.drawable.sk_flag_vn,
+)
+
 // The flag of a tag's country — its own, or the likeliest one of a bare language ("ja" → Japan). A bundled
 // picture, never emoji text; the globe for "System default" and for a language with no country or no file.
-@Suppress("DiscouragedApi") // one file per offered language, found by its country code
-private fun Context.flagOf(tag: String): Int {
+private fun flagOf(tag: String): Int {
     if (tag.isEmpty()) return R.drawable.sk_flag_globe
     val country = ULocale.addLikelySubtags(ULocale.forLanguageTag(tag)).country.lowercase(Locale.ROOT)
-    if (country.isEmpty()) return R.drawable.sk_flag_globe
-    return when (country) { // named, so that resource shrinking keeps them; a later one is found by its name
-        "jp" -> R.drawable.sk_flag_jp
-        "us" -> R.drawable.sk_flag_us
-        else -> resources.getIdentifier("sk_flag_$country", "drawable", packageName).takeIf { it != 0 } ?: R.drawable.sk_flag_globe
-    }
+    return FLAGS[country] ?: R.drawable.sk_flag_globe
 }
 
 // One language: the mark, its flag, the language in its own name with its country beneath, and the tag in a
 // column at the right. [pill] draws it as an outlined pill — thick and bold when it is the current one;
 // without it the row is plain, and only the current language sits in a (thick) pill.
-private fun Context.languageRow(tag: String, chosen: Boolean, pill: Boolean, onClick: () -> Unit): View {
+private fun Context.languageRow(tag: String, name: String, chosen: Boolean, pill: Boolean, onClick: () -> Unit): View {
     val note = themeColor(ThemeSlot.SETTINGS_NOTE)
     val (country, shownTag) = if (tag.isEmpty()) "" to "" else regionOf(tag)
     val wrap = ViewGroup.LayoutParams.WRAP_CONTENT
@@ -179,7 +198,7 @@ private fun Context.languageRow(tag: String, chosen: Boolean, pill: Boolean, onC
     val names = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         addView(TextView(context).apply {
-            text = if (tag.isEmpty()) getString(R.string.language_system_default) else languageName(tag)
+            text = name
             setTextColor(uiColor(UiRole.DIALOG_TEXT))
             setTextSize(TypedValue.COMPLEX_UNIT_SP, NAME_SP)
             if (chosen) setTypeface(typeface, Typeface.BOLD)
@@ -244,7 +263,7 @@ fun Activity.showAppLanguagePicker() {
     val current = appLanguageTag()
     val offered = offeredLanguageTags()
     val pair = listOfNotNull(offered.pinned("ja"), offered.pinned("en", "en-US"))
-    val rest = (offered - pair.toSet()).sortedBy { languageName(it).lowercase(Locale.ROOT) }
+    val rest = (offered - pair.toSet()).sortedBy { languageName(it, withScript = true).lowercase(Locale.ROOT) }
     val known = current.isEmpty() || offered.any { it.equals(current, ignoreCase = true) }
     val boxed = listOf("") + rest + if (known) emptyList() else listOf(current)
 
@@ -253,7 +272,13 @@ fun Activity.showAppLanguagePicker() {
     val match = ViewGroup.LayoutParams.MATCH_PARENT
     val wrap = ViewGroup.LayoutParams.WRAP_CONTENT
     fun isCurrent(tag: String) = tag.equals(current, ignoreCase = true)
-    fun row(tag: String, pill: Boolean) = languageRow(tag, isCurrent(tag), pill) {
+    // a language offered more than once (Chinese, in two scripts) is named with its script
+    val twice = offered.groupBy { Locale.forLanguageTag(it).language }.filterValues { it.size > 1 }.keys
+    fun nameOf(tag: String) = when {
+        tag.isEmpty() -> getString(R.string.language_system_default)
+        else -> languageName(tag, withScript = Locale.forLanguageTag(tag).language in twice)
+    }
+    fun row(tag: String, pill: Boolean) = languageRow(tag, nameOf(tag), isCurrent(tag), pill) {
         if (!isCurrent(tag)) {
             config.appLanguage = tag
             (application as Application).applyAppLanguage()

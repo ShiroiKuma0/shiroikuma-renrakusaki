@@ -29,6 +29,17 @@ Built on the `upstream/main` commit `6ce54d44` (2026-07-27), upstream version `1
   never scroll, under them a framed box that scrolls by itself with “System default” first, a bundled
   flag (Noto Color Emoji) on every pill and row, and the Cancel pill. The list of languages is
   unchanged: Japanese and English. (Built in `1.6.0+142`.)
+- **“App language” lists 47 languages** (from `+144`): 日本語 and English as before, and in the box every
+  language that has four fifths or more of upstream’s strings — one row per language, each with the flag
+  of its country: العربية, Azərbaycan, Беларуская, Български, Català, Čeština, Dansk, Deutsch, Ελληνικά,
+  Esperanto, Español, Eesti, Euskara, فارسی, Suomi, Français, Gaeilge, Galego, עברית, हिन्दी, Hrvatski,
+  Magyar, Indonesia, Italiano, Taqbaylit, 한국어, Lietuvių, മലയാളം, Norsk bokmål, Nederlands, Occitan,
+  Polski, Português (Brasil), Română, Русский, Slovenčina, Slovenščina, Српски, Svenska, ไทย, Türkçe,
+  Українська, Tiếng Việt, 中文 (简体) and 中文 (繁體). The fork’s own screens are in Japanese and English;
+  another language shows those in English.
+- **“Portrait only”**, a new switch in a new section *Screen* of the UI page, on by default: the app
+  stays upright and never turns with the phone, in every fold state. Off, every screen follows the
+  phone as before.
 - **Version:** the name now carries the upstream commit (`1.6.0+2026-07-27.23-42.g6ce54d44+143`), and
   the version code is a plain number, from 130143.
 

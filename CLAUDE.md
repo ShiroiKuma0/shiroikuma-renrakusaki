@@ -257,8 +257,17 @@ From `+138` the page meets the black-yellow skill's later rules as well:
   日本語 and English as two pinned pills, a framed scrolling box with “System default” first, a bundled flag on
   every row — `res/drawable-nodpi/sk_flag_<cc>.png`, Noto Color Emoji, one per offered language plus
   `sk_flag_globe`; a new language needs its file). **The offered languages are
-  `res/xml/locales_config.xml`, hand-written** (`generateLocaleConfig` is off): Japanese and English only (from `+140`;
-  the fork's own screens exist in no other language). The picker reads that file.
+  `res/xml/locales_config.xml`, hand-written** (`generateLocaleConfig` is off). From `+144` (白い熊, 2026-12-24:
+  “All four-fifths.”): Japanese and English, then the 45 languages with four fifths or more of upstream's
+  strings, one row per language (`zh-CN` and `zh-TW` for the two scripts, `pt-BR` for Portuguese; `zh-HK`,
+  `pt`, `pt-PT` and everything below four fifths are left out). The fork's own screens exist in Japanese and
+  English only. The picker reads that file; flags come from `tools/sk_flags.py` and are named in `FLAGS`
+  (`extensions/AppLanguage.kt`) — a new language needs both.
+- **“Screen” is the second section** (`screen`, from `+143`): the switch *Portrait only*
+  (`Config.portraitOnly`, default on). `helpers/ScreenOrientation` — one set of activity lifecycle callbacks,
+  installed in `App.onCreate` — sets `requestedOrientation` to portrait at every activity's creation and
+  resume; off, it reads the declared orientation back from the manifest. The same model as 臨電話's
+  `SkOrientation`. No activity declares an orientation in the manifest.
 - **A row's icon is sized by its label** (`extensions/RowIcons.kt`, `setLabelIcon`: 1.25 × the text size,
   floor 18 dp, centred on the first line; the gutter is reported to the line beneath).
 - **Every string has its Japanese** — compare the key sets of `values/strings.xml` and

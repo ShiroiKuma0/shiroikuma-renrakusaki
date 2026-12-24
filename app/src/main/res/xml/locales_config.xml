@@ -1,9 +1,57 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Fork (+138, cut in +140): the languages the app offers — in its own picker (UI page → App language, which
-     reads this file) and on the system's per-app language screen. Japanese and English only: the fork's own
-     screens exist in these two, and every other language showed them in English. The other translations
-     stay in the package but are not offered. Written by hand: generateLocaleConfig is off. -->
+<!-- Fork (+138; the list of +144): the languages the app offers — in its own picker (UI page → App language,
+     which reads this file) and on the system's per-app language screen. Japanese and English, then every
+     language that has four fifths or more of upstream's strings (白い熊, 2026-12-24: “All four-fifths.”),
+     one row per language: zh-CN and zh-TW for the two Chinese scripts, pt-BR for Portuguese. The fork's own
+     screens exist in Japanese and English; the other languages show those in English. The translations
+     of the languages left out stay in the package but are not offered. Written by hand:
+     generateLocaleConfig is off. A new language needs its flag: tools/sk_flags.py. -->
 <locale-config xmlns:android="http://schemas.android.com/apk/res/android">
     <locale android:name="ja" />
     <locale android:name="en" />
+    <locale android:name="ar" />
+    <locale android:name="az" />
+    <locale android:name="be" />
+    <locale android:name="bg" />
+    <locale android:name="ca" />
+    <locale android:name="cs" />
+    <locale android:name="da" />
+    <locale android:name="de" />
+    <locale android:name="el" />
+    <locale android:name="eo" />
+    <locale android:name="es" />
+    <locale android:name="et" />
+    <locale android:name="eu" />
+    <locale android:name="fa" />
+    <locale android:name="fi" />
+    <locale android:name="fr" />
+    <locale android:name="ga" />
+    <locale android:name="gl" />
+    <locale android:name="he" />
+    <locale android:name="hi-IN" />
+    <locale android:name="hr" />
+    <locale android:name="hu" />
+    <locale android:name="id" />
+    <locale android:name="it" />
+    <locale android:name="kab" />
+    <locale android:name="ko-KR" />
+    <locale android:name="lt" />
+    <locale android:name="ml" />
+    <locale android:name="nb-NO" />
+    <locale android:name="nl" />
+    <locale android:name="oc" />
+    <locale android:name="pl" />
+    <locale android:name="pt-BR" />
+    <locale android:name="ro" />
+    <locale android:name="ru" />
+    <locale android:name="sk" />
+    <locale android:name="sl" />
+    <locale android:name="sr" />
+    <locale android:name="sv" />
+    <locale android:name="th" />
+    <locale android:name="tr" />
+    <locale android:name="uk" />
+    <locale android:name="vi" />
+    <locale android:name="zh-CN" />
+    <locale android:name="zh-TW" />
 </locale-config>
