@@ -63,6 +63,10 @@ private const val ACTION_PILL_LABEL_MAX_DP = 150f
 // The tiles of the contact card (dp), and their text sizes as multiples of the app's text size.
 private const val TILE_RADIUS_DP = 22f
 private const val TILE_STROKE_DP = 1.5f
+private const val TILE_THICK_STROKE_DP = 3f
+private const val DEFAULT_STAR_BOX_DP = 48f
+private const val DEFAULT_STAR_PAD_DP = 11f
+private const val DEFAULT_STAR_EDGE_DP = 4f
 private const val TILE_GAP_DP = 10f
 private const val TILE_EDGE_DP = 7f
 private const val TILE_PAD_H_DP = 16f
@@ -349,10 +353,10 @@ class ViewContactActivity : ContactActivity() {
 
     private val twoColumns: Boolean get() = resources.configuration.screenWidthDp >= TWO_COLUMN_MIN_WIDTH_DP
 
-    private fun tileGround(color: Int) = GradientDrawable().apply {
+    private fun tileGround(color: Int, thick: Boolean = false) = GradientDrawable().apply {
         cornerRadius = dp(TILE_RADIUS_DP).toFloat()
         setColor(ColorUtils.blendARGB(getProperBackgroundColor(), color, config.cardTileFill / PERCENT))
-        setStroke(dp(TILE_STROKE_DP).coerceAtLeast(1), color)
+        setStroke(dp(if (thick) TILE_THICK_STROKE_DP else TILE_STROKE_DP).coerceAtLeast(1), color)
     }
 
     private fun tileMargins(params: ViewGroup.MarginLayoutParams) {
@@ -458,7 +462,7 @@ class ViewContactActivity : ContactActivity() {
         addHeadTiles()
         if (showFields and SHOW_PHONE_NUMBERS_FIELD != 0) {
             numbers.forEach { number ->
-                val phone = phoneTile(number)
+                val phone = phoneTile(number, withStar = numbers.size > 1)
                 binding.contactFields.addView(
                     phone.root,
                     LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).also(::tileMargins),
@@ -946,19 +950,42 @@ class ViewContactActivity : ContactActivity() {
             }
         }.toMutableSet() as LinkedHashSet<PhoneNumber>
 
-        phoneNumbers = phoneNumbers.sortedBy { it.type }.toMutableSet() as LinkedHashSet<PhoneNumber>
+        // The default number heads the card (UI page → Contact card), the others follow by type.
+        val defaultFirst = config.cardDefaultNumberFirst
+        phoneNumbers = phoneNumbers
+            .sortedWith(compareBy<PhoneNumber> { !(defaultFirst && it.isPrimary) }.thenBy { it.type })
+            .toMutableSet() as LinkedHashSet<PhoneNumber>
         fullContact!!.phoneNumbers = phoneNumbers.toMutableList() as ArrayList<PhoneNumber>
         return phoneNumbers
     }
 
-    // One number: what it is filed under (★ = the contact's default number), the number itself — a tap
-    // calls it by the contact's default route, a long-press copies it — and its pills.
-    private fun phoneTile(phoneNumber: PhoneNumber): Tile {
+    // One number: what it is filed under, the number itself — a tap calls it by the contact's default
+    // route, a long-press copies it — and its pills. Where the contact has a choice of numbers ([withStar])
+    // the tile carries a star in its top corner: filled on the default number, whose tile also has the
+    // thick frame; a tap on it makes that number the default, or clears it.
+    private fun phoneTile(phoneNumber: PhoneNumber, withStar: Boolean): Tile {
         val type = getPhoneNumberTypeText(phoneNumber.type, phoneNumber.label)
         var caption = getString(R.string.card_phone)
         if (type.isNotBlank()) caption += CAPTION_SEPARATOR + type
-        if (phoneNumber.isPrimary) caption += " ★"
         val phone = tile(ThemeSlot.CARD_PHONE, caption, org.fossify.commons.R.drawable.ic_phone_vector)
+        if (withStar) {
+            val isDefault = phoneNumber.isPrimary
+            if (isDefault) phone.root.background = tileGround(phone.color, thick = true)
+            val star = ImageView(this).apply {
+                val icon = if (isDefault) org.fossify.commons.R.drawable.ic_star_vector else org.fossify.commons.R.drawable.ic_star_outline_vector
+                setImageDrawable(resources.getColoredDrawableWithColor(icon, themeColor(ThemeSlot.CARD_DEFAULT_STAR)))
+                val pad = dp(DEFAULT_STAR_PAD_DP)
+                setPadding(pad, pad, pad, pad)
+                background = rippleDrawable()
+                contentDescription = getString(if (isDefault) R.string.card_clear_default_number else R.string.card_set_default_number)
+                setOnClickListener { setDefaultNumber(phoneNumber, makeDefault = !isDefault) }
+            }
+            val box = dp(DEFAULT_STAR_BOX_DP)
+            phone.root.addView(star, FrameLayout.LayoutParams(box, box, Gravity.TOP or Gravity.END).apply {
+                topMargin = dp(DEFAULT_STAR_EDGE_DP)
+                marginEnd = dp(DEFAULT_STAR_EDGE_DP)
+            })
+        }
         val shownNumber = if (config.formatPhoneNumbers) phoneNumber.value.formatPhoneNumber() else phoneNumber.value
         phone.line(shownNumber, scale = NUMBER_SCALE, bold = true, copyValue = phoneNumber.value) {
             if (config.showCallConfirmation) {
@@ -971,6 +998,53 @@ class ViewContactActivity : ContactActivity() {
         }
         phonePills(phoneNumber.value)?.let { phone.body.addView(it) }
         return phone
+    }
+
+    private var defaultNumberBusy = false
+
+    // The star of a phone tile: [number] becomes the contact's default number, or stops being it. Written
+    // to every entry behind the card — the contact and the duplicates merged into it — each read afresh,
+    // because the one on screen holds the merged fields. An entry without the number loses its own default
+    // too, so that two entries never name different ones. A system entry also gets (or loses) the
+    // platform's super-primary flag, a private one has its visible copy rewritten.
+    private fun setDefaultNumber(number: PhoneNumber, makeDefault: Boolean) {
+        val shown = contact ?: return
+        if (defaultNumberBusy) return
+        defaultNumberBusy = true
+        val entries = (listOf(shown) + duplicateContacts).distinctBy { it.id to it.isPrivate() }
+        ensureBackgroundThread {
+            val helper = ContactsHelper(this)
+            entries.forEach { entry ->
+                val full = helper.getContactWithId(entry.id, entry.isPrivate()) ?: return@forEach
+                val before = full.phoneNumbers.map { it.isPrimary }
+                val match = if (makeDefault) full.phoneNumbers.firstOrNull { it.sameNumberAs(number) } else null
+                full.phoneNumbers.forEach { it.isPrimary = it === match }
+                if (before != full.phoneNumbers.map { it.isPrimary }) {
+                    helper.updateContact(full, PHOTO_UNCHANGED)
+                }
+                if (full.isPrivate()) {
+                    SystemMirror.refreshIfMirrored(applicationContext, full.id)
+                } else if (match != null) {
+                    setDefaultCallNumber(full, match)
+                } else {
+                    clearDefaultCallNumber(full)
+                }
+            }
+            config.contactsListRevision += 1
+            runOnUiThread {
+                defaultNumberBusy = false
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                var marked = false
+                (listOf(shown) + duplicateContacts).forEach { entry ->
+                    entry.phoneNumbers.forEach { it.isPrimary = makeDefault && it.sameNumberAs(number) }
+                }
+                // one star per card: of several spellings of the number only the first keeps it
+                shown.phoneNumbers.forEach {
+                    if (it.isPrimary && marked) it.isPrimary = false else if (it.isPrimary) marked = true
+                }
+                setupContactDetails()
+            }
+        }
     }
 
     // ---- The other fields: one tile per kind -----------------------------------------------------------

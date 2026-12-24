@@ -316,6 +316,10 @@ class Config(context: Context) : BaseConfig(context) {
         get() = prefs.getBoolean(CARD_WATERMARKS, true)
         set(value) = prefs.edit().putBoolean(CARD_WATERMARKS, value).apply()
 
+    var cardDefaultNumberFirst: Boolean
+        get() = prefs.getBoolean(CARD_DEFAULT_NUMBER_FIRST, true)
+        set(value) = prefs.edit().putBoolean(CARD_DEFAULT_NUMBER_FIRST, value).apply()
+
     var showGroupsPage: Boolean
         get() = prefs.getBoolean(SHOW_GROUPS_PAGE, true)
         set(value) = prefs.edit().putBoolean(SHOW_GROUPS_PAGE, value).apply()

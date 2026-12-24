@@ -216,6 +216,12 @@ Call routes; -1 = as selected in 臨電話).
   the thick frame. A 臨 pill's long-press: callback menu when its account can, else (default-account pill
   only) the contact's own account picker.
 - Also there: `Config.cardWatermarks` (the faint icons) and `Config.cardTileFill` (tint strength, 0–30 %).
+- **The default number is set on the card** (from `+142`): a contact with more than one number shows a star
+  in the top corner of each phone tile (`ThemeSlot.CARD_DEFAULT_STAR`) — filled on the default number, whose
+  tile has the thick 3 dp frame and is listed first (`Config.cardDefaultNumberFirst`, default on). A tap
+  (`setDefaultNumber`) writes `isPrimary` to every entry behind the card, each read afresh, plus the
+  platform's super-primary flag on a system entry (`setDefaultCallNumber` / `clearDefaultCallNumber`,
+  helpers/CallNumbers.kt); a tap on the filled star clears it. It is the number `numberToCall()` dials.
 
 ## Swipe to call — shared with denwa through commons
 

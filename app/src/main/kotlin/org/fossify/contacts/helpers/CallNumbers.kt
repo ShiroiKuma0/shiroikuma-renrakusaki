@@ -69,6 +69,33 @@ fun Context.setDefaultCallNumber(contact: Contact, number: PhoneNumber): Boolean
     }
 }
 
+/**
+ * Take the default-number flags off every number of a system contact, and forget it in
+ * [ContactExtras]: the contact is then called on its first mobile again. Call on a background thread.
+ */
+@Suppress("TooGenericExceptionCaught", "SwallowedException") // a failed write just leaves the old default
+fun Context.clearDefaultCallNumber(contact: Contact): Boolean {
+    val values = ContentValues().apply {
+        put(CommonDataKinds.Phone.IS_SUPER_PRIMARY, 0)
+        put(CommonDataKinds.Phone.IS_PRIMARY, 0)
+    }
+    val selection = "${ContactsContract.Data.RAW_CONTACT_ID} = ? AND ${ContactsContract.Data.MIMETYPE} = ?"
+    val args = arrayOf(contact.id.toString(), CommonDataKinds.Phone.CONTENT_ITEM_TYPE)
+
+    return try {
+        contentResolver.update(ContactsContract.Data.CONTENT_URI, values, selection, args)
+        ContactExtras.superPrimaryNumbers = ContactExtras.superPrimaryNumbers - contact.id
+        true
+    } catch (e: Exception) {
+        false
+    }
+}
+
+/** Whether two entries hold the same phone number, however each of them wrote it. */
+fun PhoneNumber.sameNumberAs(other: PhoneNumber): Boolean {
+    return normalizedNumber == other.normalizedNumber || PhoneNumberUtils.compare(value, other.value)
+}
+
 // The Data row holding this number, among the contact's phone rows. Matched on the stored string
 // first and on a phone-number comparison second, so formatting differences don't lose the row.
 @Suppress("TooGenericExceptionCaught", "SwallowedException")

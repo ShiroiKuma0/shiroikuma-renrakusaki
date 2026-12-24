@@ -117,6 +117,8 @@ enum class ThemeSlot(
     // …while what a tile says stays in two colours: the value, and what the value is.
     CARD_VALUE("theme_card_value", ThemeGroup.CARD, R.string.card_color_value),
     CARD_LABEL("theme_card_label", ThemeGroup.CARD, R.string.card_color_label),
+    // The star on a phone tile: filled on the contact's default number, outlined on the others.
+    CARD_DEFAULT_STAR("theme_card_default_star", ThemeGroup.CARD, R.string.card_color_default_star),
 
     // Swipe to call: the band revealed behind a swiped row, per SIM, and the 1/2 glyph + "Dialing…" on it
     SWIPE_SIM1("theme_swipe_sim1", ThemeGroup.SWIPE_CALL, R.string.swipe_sim1_color),
@@ -335,7 +337,7 @@ private fun Context.themeDefault(slot: ThemeSlot): Int = when (slot) {
     ThemeSlot.SECTION_ICON_WARNING -> MENU_RED
     ThemeSlot.SECTION_ICON_FLASH -> ROSE
 
-    ThemeSlot.CARD_NAME, ThemeSlot.CARD_CALLS -> themeColor(ThemeSlot.PRIMARY)
+    ThemeSlot.CARD_NAME, ThemeSlot.CARD_CALLS, ThemeSlot.CARD_DEFAULT_STAR -> themeColor(ThemeSlot.PRIMARY)
     ThemeSlot.CARD_PHONE -> HEAVY_GREEN
     ThemeSlot.CARD_MESSAGE -> LIGHT_BLUE
     ThemeSlot.CARD_WEB -> HEAVY_BLUE

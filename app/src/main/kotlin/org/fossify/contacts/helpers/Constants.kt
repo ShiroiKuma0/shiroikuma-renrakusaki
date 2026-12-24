@@ -279,6 +279,8 @@ const val CARD_TILE_FILL = "card_tile_fill"
 const val DEFAULT_CARD_TILE_FILL = 7
 const val MAX_CARD_TILE_FILL = 30
 const val CARD_WATERMARKS = "card_watermarks"
+// The card lists the contact's default number first (the star on a phone tile sets it); off = by type only.
+const val CARD_DEFAULT_NUMBER_FIRST = "card_default_number_first"
 // The Groups page: no tab of its own in the shared four-tab bar, reached from ⋮ or by paging past Contacts.
 const val SHOW_GROUPS_PAGE = "show_groups_page"
 

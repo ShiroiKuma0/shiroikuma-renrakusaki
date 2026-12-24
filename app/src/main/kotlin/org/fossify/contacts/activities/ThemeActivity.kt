@@ -1281,6 +1281,14 @@ class ThemeActivity : SimpleActivity() {
         ) {
             config.cardWatermarks = it
         }
+        addSwitchRow(
+            title = getString(R.string.card_default_number_first),
+            checked = config.cardDefaultNumberFirst,
+            indent = stepPx,
+            description = getString(R.string.card_default_number_first_desc),
+        ) {
+            config.cardDefaultNumberFirst = it
+        }
         addSlider(getString(R.string.card_tile_fill), config.cardTileFill, MAX_CARD_TILE_FILL, stepPx) {
             config.cardTileFill = it
         }

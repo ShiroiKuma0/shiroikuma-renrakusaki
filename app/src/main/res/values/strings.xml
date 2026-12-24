@@ -552,6 +552,11 @@
     <string name="card_color_calls">Call-history tile</string>
     <string name="card_color_value">Values</string>
     <string name="card_color_label">Labels under the values</string>
+    <string name="card_color_default_star">Default-number star</string>
+    <string name="card_default_number_first">Default number first</string>
+    <string name="card_default_number_first_desc">A contact with several numbers shows a star on each number’s tile: tap it to make that number the default — the one a tap on a favorite, a swipe and the call button dial. Its tile gets the thick frame and, with this on, is listed first.</string>
+    <string name="card_set_default_number">Make this the default number</string>
+    <string name="card_clear_default_number">Default number. Tap to clear</string>
     <!-- UI page: App language, section icons (+138) -->
     <string name="app_language_row">Language: %s</string>
     <string name="app_language_desc">The language of this app only — the system language stays as it is. The list holds Japanese, English and the languages the app is mostly translated into.</string>
