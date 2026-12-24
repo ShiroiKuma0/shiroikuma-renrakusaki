@@ -6,16 +6,21 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 This is **白い熊 連絡先** (`shiroikuma.renrakusaki`) — a personal fork of [Fossify Contacts](https://github.com/FossifyOrg/Contacts), an open-source, privacy-focused Android contacts app. The fork lives at https://github.com/ShiroiKuma0/shiroikuma-renrakusaki and installs side-by-side with upstream (different app ID). Written entirely in Kotlin targeting Android API 26–36.
 
-## Fork & Release Workflow
+## Fork workflow
 
-This repo is a fork. Read this section before building, branching, or rebasing.
+**Sync, commit and release are the global skills “up”, “c” and “p”**, with this repository's sheet
+`~/.claude/skills/up/repos/shiroikuma-renrakusaki.md` and the rules `~/.claude/skills/up/RULES.md`. There
+are no local skills. Our changelog is `CHANGELOG-shiroikuma.md`; upstream's `CHANGELOG.md` is never touched.
 
 ### Branches & remotes
 
-- `origin` → `git@github.com:ShiroiKuma0/shiroikuma-renrakusaki` (my fork)
-- `upstream` → `https://github.com/FossifyOrg/Contacts.git` (the original)
-- `main` — tracks upstream, kept clean (no fork changes land here directly).
-- `custom` — **our development branch.** All fork changes live here. The cycle is: develop → build → the user tests → and only when the user says **"Push"** do we commit and push `custom` to `origin` (see *Committing & pushing* below).
+- `origin` → `git@github.com:ShiroiKuma0/shiroikuma-renrakusaki` (our fork)
+- `upstream` → `https://github.com/FossifyOrg/Contacts.git` (the original; fetch only, push address `DISABLED`)
+- `main` — the mirror of upstream, no work of ours.
+- `custom` — **the work branch.** All fork changes live here.
+- **Upstream tracking: `git`** — `custom` is rebased onto the tip of `upstream/main`, so the fork
+  versionName pins the upstream base: `<upstream>+<base date>.<HH-MM>.g<sha>+<BUILD_NUMBER, 3 digits>`.
+  See the global **`git-versioning`** skill.
 
 ### Rebranding (already applied on `custom`)
 
@@ -23,51 +28,39 @@ This repo is a fork. Read this section before building, branching, or rebasing.
 - **App label:** `白い熊 連絡先` — set in `app/src/main/res/values/strings.xml` **and** `values-ja/strings.xml` (`app_launcher_name`). Update both whenever the label changes.
 - **UI default palette:** black `#000000` + **pure yellow `#FFFF00`** (`PALETTE_BLACK` / `PALETTE_YELLOW` in `helpers/Constants.kt`). Never material yellow `#FFEB3B`.
 
-### Versioning scheme
+### Version
 
 Defined in `gradle.properties` and consumed by `app/build.gradle.kts`:
 
-- `VERSION_NAME` / `VERSION_CODE` mirror the **upstream** release we are based on (currently `1.6.0` / `13`).
-- `BUILD_NUMBER` is **our** increment on top of that upstream version. It starts at `1` for the first build of a given upstream version. It is stored in `gradle.properties` as a plain int (`BUILD_NUMBER=79`) — the padding below is applied when the name is built, so the auto-increment stays a simple integer rewrite.
-- **Every name the counter appears in pads it to three digits** (`+001`, `+079`) so version names, `~/tmp` file lists and release tags sort in build order instead of lexically (`+100` before `+79`). This is the global `/after-build` rule; `app/build.gradle.kts` renders it once into `forkVersionName`.
-- Displayed version name = `VERSION_NAME+<BUILD_NUMBER padded to 3>` (e.g. `1.6.0+001`).
-- Effective version code = `VERSION_CODE * 10000 + BUILD_NUMBER` (e.g. `13 * 10000 + 1 = 130001`), using the **unpadded** counter. The `* 10000` leaves room for many fork builds between upstream bumps while staying monotonically increasing.
-- APK filename = `shiroikuma-renrakusaki_<VERSION_NAME>+<BUILD_NUMBER padded to 3>_arm64-v8a.apk` (e.g. `shiroikuma-renrakusaki_1.6.0+001_arm64-v8a.apk`).
+- `VERSION_NAME` / `VERSION_CODE` are **upstream's** literals; the rebase brings them, they are never hand-edited.
+- Name (`forkVersionName`): `<VERSION_NAME>+<pin>+<NNN>`, e.g. `1.6.0+2026-07-27.23-42.g6ce54d44+143`. The pin
+  is the merge-base of `HEAD` and `main` with its committer time in UTC; it is empty without git or `main`.
+- `BUILD_NUMBER` — the counter, a plain int in the file, zero-padded to three digits in every name. It counts
+  on one base: when the merge-base differs from `FORK_BASE`, the build is `+000`.
+- `FORK_VERSION_CODE` — the Android version code: a plain number, one higher with every build, never reset
+  and computed from nothing.
+- APK: `shiroikuma-renrakusaki_<version>_arm64-v8a.apk`.
+- All three keys hold the values of the **next** build: `buildFoss` writes them back after a successful build.
 
-`BUILD_NUMBER` auto-increments after every successful `./gradlew buildFoss` run (the task rewrites `gradle.properties`). So the committed `BUILD_NUMBER` always points at the **next** build to be produced.
-
-### Building a new version
-
-Every build with changes bumps the build number (+1 → +2 → …). Use the `build-apk` skill, or directly:
+### Building
 
 ```bash
 JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 ./gradlew buildFoss < /dev/null
 ```
 
-`buildFoss` builds the signed `fossRelease` APK, copies it to `~/tmp/<apk name>`, then bumps `BUILD_NUMBER`. After building, ask whether to `adb push` it to the phone (see the `build-apk` skill for why the push is done manually, not via the task's own prompt). Signing reads `keystore.properties` (gitignored) → `~/.android-keystores/shiroikuma-denwa.jks` (alias `denwa`) — the same key as denwa.
+`buildFoss` builds the signed `fossRelease` APK, copies it to `~/tmp/<apk name>`, then raises the counters.
+Never a bare `assembleFossRelease` for a deliverable: it raises nothing. Delivery is the global after-build
+skill. Signing reads `keystore.properties` (gitignored) → `~/.android-keystores/shiroikuma-denwa.jks` (alias
+`denwa`) — the same key as denwa.
 
 **JDK note:** AGP 9.x requires JDK 17+, but the default `java` on this machine is 11 — always prefix Gradle invocations with `JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64`.
-
-### Committing & pushing (only when the user says "Push")
-
-**Never `git commit` or `git push` on your own.** Make the changes and build them; then the user tests the build. Only when the user explicitly says **"Push"** do you then `git commit` and `git push origin custom`. The user's "Push" means *commit-and-push-to-the-fork* — it is not the same as the `adb push` that copies the APK to the phone.
-
-### Rebasing onto a new upstream release
-
-When instructed to update to a new upstream version:
-
-1. `git fetch upstream && git checkout main && git merge --ff-only upstream/main` (keep `main` tracking upstream).
-2. `git checkout custom && git rebase main` — replay our fork commits onto the new upstream. Resolve conflicts (rebrand commits and any feature commits).
-3. Update `gradle.properties`: set `VERSION_NAME` / `VERSION_CODE` to the **new upstream** values, and **reset `BUILD_NUMBER` to `1`** (first build of the new upstream version).
-4. Build `+1` with `buildFoss`, let the user test, then continue with `+2`, `+3`, … as further changes are developed.
-5. Only on the user's **"Push"**: `git push origin custom` (force-push if the rebase rewrote history).
 
 ## Build Commands
 
 All Gradle commands need `JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64` (see JDK note above).
 
 ```bash
-./gradlew buildFoss              # Fork release build: signed fossRelease APK → ~/tmp, bumps BUILD_NUMBER
+./gradlew buildFoss              # Fork release build: signed fossRelease APK → ~/tmp, raises the counters
 ./gradlew assembleFossRelease    # Build the foss release APK only
 ./gradlew assembleDebug          # Build debug APK (gets .debug app ID suffix)
 ./gradlew detekt                 # Run static analysis (detekt)
@@ -103,7 +96,7 @@ Contact reading/writing goes through `org.fossify:commons` (`ContactsHelper` and
 
 ## Key Configuration Files
 
-- `gradle.properties` — fork versioning (`VERSION_NAME`, `VERSION_CODE`, `BUILD_NUMBER`), `APP_ID`, `APP_NAMESPACE`
+- `gradle.properties` — upstream's `VERSION_NAME` / `VERSION_CODE`, our `BUILD_NUMBER`, `FORK_VERSION_CODE`, `FORK_BASE`, and `APP_ID`, `APP_NAMESPACE`
 - `app/build.gradle.kts` — Android config, flavors, signing, the `buildFoss` task, detekt/lint setup
 - `gradle/libs.versions.toml` — single source of truth for all dependency versions
 - `keystore.properties` — release signing (gitignored)
@@ -122,15 +115,15 @@ colors") whenever the installed app id is not `org.fossify.*` — always the cas
 - Because Commons itself no longer nags, this app carries **no** in-app workaround — no `getPackageName`
   spoof, no `SIDELOADING_FALSE`, no `res/raw/keep.xml`.
 
-**On a fresh machine, or after an upstream bump changes the Commons version — republish before building:**
+**On a fresh machine, or when the build cannot resolve the pinned Commons — publish it first:**
 
 ```bash
 cd ~/git/shiroikuma-commons
-git checkout <new-commons-tag>     # then re-apply the strip patch (remove the modded-app/sideloading checks)
-JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 ./gradlew :commons:publishToMavenLocal -PVERSION=<ver>-sk1
+JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 ./gradlew :commons:publishToMavenLocal -PVERSION=<the pinned version>
 ```
 
-Then set this app's `commons` pin to `<ver>-sk1`. The patched AAR lives only in `~/.m2`, not in the repo.
+A new Commons version is made in the chat of `shiroikuma-commons` (its sync and its `-sk<n>` number); this
+app then moves its `commons` pin to it. The patched AAR lives only in `~/.m2`, not in the repo.
 
 ## The shared bottom bar — Favorites, Contacts, 電話, 臨電話
 
