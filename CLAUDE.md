@@ -260,7 +260,10 @@ From `+138` the page meets the black-yellow skill's later rules as well:
 - **“App language” is the first section** (`language`; moved first once in a stored order,
   `Config.uiLanguageMovedFirst`). `extensions/AppLanguage.kt`: the tag is `Config.appLanguage` (travels in the
   export) beside the AppCompat per-app locale, re-asserted in `App.onCreate` because EMUI drops the latter
-  across a sideload update; the picker is drawn in code in the settled look. **The offered languages are
+  across a sideload update; the picker is drawn in code in the settled form of 2026-11-27 (from `+142`:
+  日本語 and English as two pinned pills, a framed scrolling box with “System default” first, a bundled flag on
+  every row — `res/drawable-nodpi/sk_flag_<cc>.png`, Noto Color Emoji, one per offered language plus
+  `sk_flag_globe`; a new language needs its file). **The offered languages are
   `res/xml/locales_config.xml`, hand-written** (`generateLocaleConfig` is off): Japanese and English only (from `+140`;
   the fork's own screens exist in no other language). The picker reads that file.
 - **A row's icon is sized by its label** (`extensions/RowIcons.kt`, `setLabelIcon`: 1.25 × the text size,

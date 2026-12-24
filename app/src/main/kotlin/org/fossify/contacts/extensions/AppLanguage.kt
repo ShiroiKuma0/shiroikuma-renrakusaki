@@ -17,6 +17,7 @@ import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -24,6 +25,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.LocaleListCompat
 import org.fossify.commons.extensions.getAlertDialogBuilder
+import org.fossify.commons.extensions.getColoredDrawableWithColor
 import org.fossify.commons.extensions.pillDrawable
 import org.fossify.commons.extensions.rippleDrawable
 import org.fossify.commons.extensions.setupDialogStuff
@@ -39,7 +41,6 @@ import java.util.Locale
 // asserts it again at every start.
 
 private const val ANDROID_NS = "http://schemas.android.com/apk/res/android"
-private const val ALWAYS_FIRST = 2 // Japanese and English lead the list; the rest is sorted by name
 
 // The picker's measures.
 private const val ROW_PAD_H_DP = 14f
@@ -51,6 +52,14 @@ private const val RING_GAP_DP = 12f
 private const val NAME_SP = 16f
 private const val SMALL_SP = 12f
 private const val LIST_PAD_DP = 12f
+private const val FLAG_W_DP = 27f
+private const val FLAG_H_DP = 25f
+private const val PILL_GAP_DP = 8f
+private const val BOX_RADIUS_DP = 14f
+private const val BOX_PAD_DP = 5f
+private const val TITLE_SP = 20f
+private const val TITLE_ICON_DP = 24f
+private const val TITLE_GAP_DP = 14f
 
 /** The languages the app offers, as BCP 47 tags in the order of `res/xml/locales_config.xml` — its one list. */
 fun Context.offeredLanguageTags(): List<String> {
@@ -145,9 +154,24 @@ private fun Context.ring(chosen: Boolean): Drawable {
     }
 }
 
-// One row: the mark, the language in its own name with its country beneath, and the tag in a column at the
-// right. Only the current language sits in a pill (black-yellow theme, "App language").
-private fun Context.languageRow(tag: String, chosen: Boolean, onClick: () -> Unit): View {
+// The flag of a tag's country — its own, or the likeliest one of a bare language ("ja" → Japan). A bundled
+// picture, never emoji text; the globe for "System default" and for a language with no country or no file.
+@Suppress("DiscouragedApi") // one file per offered language, found by its country code
+private fun Context.flagOf(tag: String): Int {
+    if (tag.isEmpty()) return R.drawable.sk_flag_globe
+    val country = ULocale.addLikelySubtags(ULocale.forLanguageTag(tag)).country.lowercase(Locale.ROOT)
+    if (country.isEmpty()) return R.drawable.sk_flag_globe
+    return when (country) { // named, so that resource shrinking keeps them; a later one is found by its name
+        "jp" -> R.drawable.sk_flag_jp
+        "us" -> R.drawable.sk_flag_us
+        else -> resources.getIdentifier("sk_flag_$country", "drawable", packageName).takeIf { it != 0 } ?: R.drawable.sk_flag_globe
+    }
+}
+
+// One language: the mark, its flag, the language in its own name with its country beneath, and the tag in a
+// column at the right. [pill] draws it as an outlined pill — thick and bold when it is the current one;
+// without it the row is plain, and only the current language sits in a (thick) pill.
+private fun Context.languageRow(tag: String, chosen: Boolean, pill: Boolean, onClick: () -> Unit): View {
     val note = themeColor(ThemeSlot.SETTINGS_NOTE)
     val (country, shownTag) = if (tag.isEmpty()) "" to "" else regionOf(tag)
     val wrap = ViewGroup.LayoutParams.WRAP_CONTENT
@@ -175,12 +199,19 @@ private fun Context.languageRow(tag: String, chosen: Boolean, onClick: () -> Uni
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
         setPadding(dp(ROW_PAD_H_DP), dp(ROW_PAD_V_DP), dp(ROW_PAD_H_DP), dp(ROW_PAD_V_DP))
-        background = if (chosen) {
-            pillDrawable(uiColor(UiRole.DIALOG_BUTTON_FRAME), uiColor(UiRole.DIALOG_GROUND), main = true)
+        background = if (pill || chosen) {
+            pillDrawable(uiColor(UiRole.DIALOG_BUTTON_FRAME), uiColor(UiRole.DIALOG_GROUND), main = chosen)
         } else {
             rippleDrawable()
         }
         addView(View(context).apply { background = ring(chosen) }, LinearLayout.LayoutParams(dp(RING_DP), dp(RING_DP)))
+        addView(
+            ImageView(context).apply {
+                setImageResource(flagOf(tag))
+                scaleType = ImageView.ScaleType.FIT_CENTER
+            },
+            LinearLayout.LayoutParams(dp(FLAG_W_DP), dp(FLAG_H_DP)).apply { marginStart = dp(RING_GAP_DP) },
+        )
         addView(names, LinearLayout.LayoutParams(0, wrap, 1f).apply { marginStart = dp(RING_GAP_DP) })
         addView(
             TextView(context).apply {
@@ -195,55 +226,110 @@ private fun Context.languageRow(tag: String, chosen: Boolean, onClick: () -> Uni
     }
 }
 
+// The offered tag that stands for [language] in the pinned pair: for English en-US where there are several.
+private fun List<String>.pinned(language: String, preferred: String = ""): String? {
+    val ofLanguage = filter { Locale.forLanguageTag(it).language == language }
+    return ofLanguage.firstOrNull { it.equals(preferred, ignoreCase = true) } ?: ofLanguage.firstOrNull()
+}
+
 /**
- * The language picker: "System default", Japanese, English, then the other offered languages by name. A
- * language chosen earlier that is no longer offered stays in force and is listed last, as the current row.
- * Choosing a row applies it at once — AppCompat rebuilds the open screens — and closes the list.
+ * The language picker (black-yellow theme, "App language", the form of 2026-11-27). From top to bottom: the
+ * title with the globe; 日本語, then English, as two full-width outlined pills that never scroll; one framed
+ * box that scrolls by itself, with "System default" first and the other offered languages by their own
+ * name; and the Cancel pill. A language chosen earlier that is no longer offered stays in force and is
+ * listed last in the box, as the current row. Choosing applies it at once — AppCompat rebuilds the open
+ * screens — and closes the dialog.
  */
 fun Activity.showAppLanguagePicker() {
     val current = appLanguageTag()
     val offered = offeredLanguageTags()
-    val sorted = offered.take(ALWAYS_FIRST) + offered.drop(ALWAYS_FIRST).sortedBy { languageName(it).lowercase(Locale.ROOT) }
-    val known = current.isEmpty() || sorted.any { it.equals(current, ignoreCase = true) }
-    val tags = listOf("") + sorted + if (known) emptyList() else listOf(current)
+    val pair = listOfNotNull(offered.pinned("ja"), offered.pinned("en", "en-US"))
+    val rest = (offered - pair.toSet()).sortedBy { languageName(it).lowercase(Locale.ROOT) }
+    val known = current.isEmpty() || offered.any { it.equals(current, ignoreCase = true) }
+    val boxed = listOf("") + rest + if (known) emptyList() else listOf(current)
 
     var dialog: AlertDialog? = null
     var currentRow: View? = null
-    val list = LinearLayout(this).apply {
+    val match = ViewGroup.LayoutParams.MATCH_PARENT
+    val wrap = ViewGroup.LayoutParams.WRAP_CONTENT
+    fun isCurrent(tag: String) = tag.equals(current, ignoreCase = true)
+    fun row(tag: String, pill: Boolean) = languageRow(tag, isCurrent(tag), pill) {
+        if (!isCurrent(tag)) {
+            config.appLanguage = tag
+            (application as Application).applyAppLanguage()
+            AppCompatDelegate.setApplicationLocales(localesFor(tag))
+        }
+        dialog?.dismiss()
+    }
+
+    val holder = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         setPadding(dp(LIST_PAD_DP), dp(LIST_PAD_DP), dp(LIST_PAD_DP), 0)
     }
-    val scroll = ScrollView(this).apply { addView(list) }
-    val match = ViewGroup.LayoutParams.MATCH_PARENT
-    tags.forEachIndexed { index, tag ->
-        val chosen = tag.equals(current, ignoreCase = true)
-        // a hairline between two rows, inset to the text; none directly above or below the current row's pill
-        val previousChosen = index > 0 && tags[index - 1].equals(current, ignoreCase = true)
-        if (index > 0 && !chosen && !previousChosen) {
+
+    // the title, with the globe
+    val titleColor = uiColor(UiRole.DIALOG_TITLE)
+    holder.addView(
+        LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(ROW_PAD_H_DP), 0, dp(ROW_PAD_H_DP), 0)
+            addView(
+                ImageView(context).apply { setImageDrawable(resources.getColoredDrawableWithColor(R.drawable.ic_globe_vector, titleColor)) },
+                LinearLayout.LayoutParams(dp(TITLE_ICON_DP), dp(TITLE_ICON_DP)),
+            )
+            addView(
+                TextView(context).apply {
+                    setText(R.string.theme_app_language)
+                    setTextColor(titleColor)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, TITLE_SP)
+                },
+                LinearLayout.LayoutParams(0, wrap, 1f).apply { marginStart = dp(RING_GAP_DP) },
+            )
+        },
+        LinearLayout.LayoutParams(match, wrap).apply { bottomMargin = dp(TITLE_GAP_DP) },
+    )
+
+    // the pinned pair: outside the box, so it never scrolls
+    pair.forEach { tag ->
+        holder.addView(row(tag, pill = true), LinearLayout.LayoutParams(match, wrap).apply { bottomMargin = dp(PILL_GAP_DP) })
+    }
+
+    // the box: thin, rounded, in the dialog-frame colour, scrolling by itself
+    val list = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(dp(BOX_PAD_DP), dp(BOX_PAD_DP), dp(BOX_PAD_DP), dp(BOX_PAD_DP))
+    }
+    boxed.forEachIndexed { index, tag ->
+        // a hairline between two rows, inset to the box; none directly above or below the current row's pill
+        if (index > 0 && !isCurrent(tag) && !isCurrent(boxed[index - 1])) {
             list.addView(
                 View(this).apply { setBackgroundColor(uiColor(UiRole.LIST_DIVIDER)) },
                 LinearLayout.LayoutParams(match, 1).apply {
-                    marginStart = dp(ROW_PAD_H_DP + RING_DP + RING_GAP_DP)
+                    marginStart = dp(ROW_PAD_H_DP)
                     marginEnd = dp(ROW_PAD_H_DP)
                 },
             )
         }
-        val row = languageRow(tag, chosen) {
-            if (!chosen) {
-                config.appLanguage = tag
-                (application as Application).applyAppLanguage()
-                AppCompatDelegate.setApplicationLocales(localesFor(tag))
-            }
-            dialog?.dismiss()
-        }
-        if (chosen) currentRow = row
-        list.addView(row, LinearLayout.LayoutParams(match, ViewGroup.LayoutParams.WRAP_CONTENT))
+        val view = row(tag, pill = false)
+        if (isCurrent(tag)) currentRow = view
+        list.addView(view, LinearLayout.LayoutParams(match, wrap))
     }
+    val scroll = ScrollView(this).apply {
+        background = GradientDrawable().apply {
+            cornerRadius = dp(BOX_RADIUS_DP).toFloat()
+            setStroke(dp(1f).coerceAtLeast(1), uiColor(UiRole.DIALOG_FRAME))
+        }
+        clipToOutline = true
+        addView(list)
+    }
+    // weighted: where the dialog is short, the box gives way and the pair above it stays whole
+    holder.addView(scroll, LinearLayout.LayoutParams(match, 0, 1f))
 
     getAlertDialogBuilder()
         .setNegativeButton(org.fossify.commons.R.string.cancel, null)
         .apply {
-            setupDialogStuff(scroll, this, R.string.theme_app_language) {
+            setupDialogStuff(holder, this) {
                 dialog = it
                 // open on the current language, not on the top of a long list
                 scroll.post { currentRow?.let { row -> scroll.scrollTo(0, (row.top - row.height).coerceAtLeast(0)) } }
