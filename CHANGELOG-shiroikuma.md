@@ -13,7 +13,10 @@ is a plain number that rises by one with every build. Until 2026-12-24 this hist
 
 ---
 
-## Unreleased
+## 1.6.0+2026-07-27.23-42.g6ce54d44+149 — 2027-01-01
+
+Built on the `upstream/main` commit `6ce54d44` (2026-07-27), upstream version `1.6.0`. Since `…+144`;
+the builds `…+145` to `…+148` between them were not released.
 
 ### 白い熊 連絡先
 
@@ -47,6 +50,10 @@ is a plain number that rises by one with every build. Until 2026-12-24 this hist
   A ringtone given to a group now also reaches its private contacts, and “no sound” works there.
 - “Export folder” is now called “Export directory”.
 - Built against our Commons `7.1.3-sk12` (before: `7.1.3-sk2`).
+
+### Upstream Fossify Contacts
+
+Nothing new: the base is the same commit as in `…+144`.
 
 ## 1.6.0+2026-07-27.23-42.g6ce54d44+144 — 2026-12-24
 
