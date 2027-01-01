@@ -57,6 +57,9 @@ The list stops being a fixed single column. **Choose which fields show, reorder 
 
 ---
 
+## 🔎 Filters over the list
+A bar over Contacts and Favorites shows at a glance how many contacts are **private, private but visible, or system** — tap a part to see only those. Under it stand your pinned filters; one button opens the rest in place: **with or without a number or a photo, with a birthday, by the SIM or SIP account a contact is called by**, and the order of the list. Everything filters live, a second tap on an order turns it round, chips are dragged into the order you like or pinned, and the search field always says how many were found out of how many.
+
 ## 🇯🇵 Japanese-aware sorting & letter sections
 Contacts sort and group the way a Japanese address book should: kana readings bucket into **gojūon rows** (あ か さ た な は ま や ら わ — voiced, semi-voiced and small kana folded into their base row), Latin names follow A–Z, and everything else lands in ＃. The provider's **phonetic reading (フリガナ)** drives it all. The editor gives it **a field per name item** — 名のフリガナ, ミドルネームのフリガナ, 姓のフリガナ, one per phonetic column the provider actually stores, on a brand-new contact as much as an old one — and the contact screen shows the reading under the name, in whatever order names are displayed in. On top of that come **per-contact sort-field overrides** (reading, nickname, organization) and fully themeable **letter-section headers** (underline, dividers, padding, colors). Readings and overrides **survive a backup and restore**: the reading is written into every exported vCard (as `SORT-AS` and as the `X-PHONETIC-*` properties Android itself uses) and read back on import, so a new phone rebuilds the same gojūon order rather than scattering your kana contacts into ＃.
 
@@ -131,7 +134,7 @@ Every menu row — the toolbar ⋮, the selection menu, submenus — is an **out
 **App language** is the first section of the settings page: 日本語 and English pinned on top, then every language the app is at least four fifths translated into — 47 in all, each with its flag — and “System default”. **Portrait only** keeps the app upright however the phone is held or folded; one switch turns it off.
 
 ## 🧩 Side-by-side, no nags
-A distinct app id (`shiroikuma.renrakusaki`) lets this run alongside the official build. It links against a **patched Fossify Commons** (`7.1.3-sk2`) that strips upstream's anti-tamper "fake version" / sideloading dialog and adds black/yellow CAB & menu fixes, styled toasts, and a stale-source import fallback — so the fork runs clean instead of nagging that it's "fake."
+A distinct app id (`shiroikuma.renrakusaki`) lets this run alongside the official build. It links against a **patched Fossify Commons** (`7.1.3-sk12`) that strips upstream's anti-tamper "fake version" / sideloading dialog and adds black/yellow CAB & menu fixes, styled toasts, and a stale-source import fallback — so the fork runs clean instead of nagging that it's "fake."
 
 ---
 
@@ -144,4 +147,4 @@ git clone https://github.com/ShiroiKuma0/shiroikuma-renrakusaki
 cd shiroikuma-renrakusaki
 JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 ./gradlew buildFoss
 ```
-Builds the signed `fossRelease` APK and copies it to `~/tmp/`. The build links against our patched Fossify Commons (`7.1.3-sk2`), published to your local Maven repo (`mavenLocal`) from the [`shiroikuma-commons`](https://github.com/ShiroiKuma0/shiroikuma-commons) fork.
+Builds the signed `fossRelease` APK and copies it to `~/tmp/`. The build links against our patched Fossify Commons (`7.1.3-sk12`), published to your local Maven repo (`mavenLocal`) from the [`shiroikuma-commons`](https://github.com/ShiroiKuma0/shiroikuma-commons) fork.

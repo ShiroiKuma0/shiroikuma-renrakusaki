@@ -255,6 +255,13 @@ const val RIN_ACCOUNT_SELECTED = -1
 // default account) rather than a SIM. Set from the selection menu's route picker; a SIM slot clears it.
 const val RIN_DEFAULT_ROUTE_PREFIX = "rin_default_route_"
 // The last account list Rindenwa gave us (JSON), so badges and pickers have it before Rindenwa answers.
+const val CONTACT_FILTER_PREFIX = "contact_filter_"
+const val FILTER_GLOW_SIZE = "filter_glow_size"
+const val FILTER_DIM = "filter_dim"
+const val DEFAULT_SORTING = "filter_default_sorting"
+const val DEFAULT_CUSTOM_ORDER = "filter_default_custom_order"
+const val DEFAULT_FILTER_GLOW = 5
+const val DEFAULT_FILTER_DIM = 38
 const val RIN_ACCOUNTS_CACHE = "rin_accounts_cache"
 
 // Call routes — what a swipe side or a route badge dials through. Stored as strings: sim1, sim2,

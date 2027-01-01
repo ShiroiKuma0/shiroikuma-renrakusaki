@@ -1,7 +1,6 @@
 package org.fossify.contacts.dialogs
 
 import androidx.appcompat.app.AlertDialog
-import org.fossify.commons.dialogs.FilePickerDialog
 import org.fossify.commons.extensions.*
 import org.fossify.commons.helpers.ContactsHelper
 import org.fossify.commons.helpers.ensureBackgroundThread
@@ -12,6 +11,7 @@ import org.fossify.contacts.extensions.getOwnContacts
 import org.fossify.contacts.activities.SimpleActivity
 import org.fossify.contacts.adapters.FilterContactSourcesAdapter
 import org.fossify.contacts.databinding.DialogManageAutomaticBackupsBinding
+import org.fossify.contacts.extensions.chooseDirectoryPath
 import org.fossify.contacts.extensions.config
 import java.io.File
 
@@ -132,7 +132,7 @@ class ManageAutoBackupsDialog(private val activity: SimpleActivity, onSuccess: (
 
     private fun selectBackupFolder() {
         activity.hideKeyboard(binding.backupContactsFilename)
-        FilePickerDialog(activity, backupFolder, false, showFAB = true) { path ->
+        activity.chooseDirectoryPath(R.string.files_what_backup_dir, backupFolder) { path ->
             activity.handleSAFDialog(path) { grantedSAF ->
                 if (!grantedSAF) {
                     return@handleSAFDialog

@@ -1,5 +1,6 @@
 package org.fossify.contacts.activities
 
+import org.fossify.commons.models.AlarmSound
 import org.fossify.contacts.extensions.themeColor
 import org.fossify.contacts.extensions.ThemeSlot
 import android.graphics.drawable.GradientDrawable
@@ -7,8 +8,6 @@ import android.content.ActivityNotFoundException
 import android.content.ContentUris
 import android.content.Intent
 import android.graphics.drawable.Drawable
-import android.media.AudioManager
-import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Bundle
 import android.provider.CallLog
@@ -31,7 +30,6 @@ import com.bumptech.glide.load.resource.bitmap.RoundedCorners
 import com.bumptech.glide.request.RequestOptions
 import org.fossify.commons.dialogs.CallConfirmationDialog
 import org.fossify.commons.dialogs.ConfirmationDialog
-import org.fossify.commons.dialogs.SelectAlarmSoundDialog
 import org.fossify.commons.extensions.*
 import org.fossify.commons.helpers.*
 import org.fossify.commons.models.PhoneNumber
@@ -1205,26 +1203,9 @@ class ViewContactActivity : ContactActivity() {
 
         val tile = tile(ThemeSlot.CARD_NOTE, getString(R.string.ringtone), org.fossify.commons.R.drawable.ic_bell_vector)
         ringtoneView = tile.line(getString(org.fossify.commons.R.string.no_sound)) {
-            val ringtonePickerIntent = getRingtonePickerIntent()
-            try {
-                startActivityForResult(ringtonePickerIntent, INTENT_SELECT_RINGTONE)
-            } catch (e: Exception) {
-                val currentRingtone = contact!!.ringtone ?: getDefaultAlarmSound(RingtoneManager.TYPE_RINGTONE).uri
-                SelectAlarmSoundDialog(this@ViewContactActivity,
-                    currentRingtone,
-                    AudioManager.STREAM_RING,
-                    PICK_RINGTONE_INTENT_ID,
-                    RingtoneManager.TYPE_RINGTONE,
-                    true,
-                    onAlarmPicked = {
-                        ringtoneView?.text = it?.title
-                        ringtoneUpdated(it?.uri)
-                    },
-                    onAlarmSoundDeleted = {}
-                )
-            }
+            pickRingtone()
         }
-        if (!silent) systemRingtoneSelected(Uri.parse(ringtone))
+        if (!silent) ringtoneView?.text = ringtoneTitle(Uri.parse(ringtone))
         return tile
     }
 
@@ -1554,15 +1535,9 @@ class ViewContactActivity : ContactActivity() {
         }
     }
 
-    override fun customRingtoneSelected(ringtonePath: String) {
-        ringtoneView?.text = ringtonePath.getFilenameFromPath()
-        ringtoneUpdated(ringtonePath)
-    }
-
-    override fun systemRingtoneSelected(uri: Uri?) {
-        val contactRingtone = RingtoneManager.getRingtone(this, uri)
-        ringtoneView?.text = contactRingtone.getTitle(this)
-        ringtoneUpdated(uri?.toString() ?: "")
+    override fun ringtoneSelected(sound: AlarmSound) {
+        ringtoneView?.text = sound.title
+        ringtoneUpdated(sound.uri)
     }
 
     private fun ringtoneUpdated(path: String?) {

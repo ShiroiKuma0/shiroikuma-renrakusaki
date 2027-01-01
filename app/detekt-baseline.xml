@@ -41,8 +41,6 @@
     <ID>MaxLineLength:Activity.kt$fun</ID>
     <ID>MaxLineLength:AutoCompleteTextViewAdapter.kt$AutoCompleteTextViewAdapter$val placeholder = BitmapDrawable(activity.resources, SimpleContactsHelper(context).getContactLetterIcon(nameToUse))</ID>
     <ID>MaxLineLength:AutomaticBackupReceiver.kt$AutomaticBackupReceiver$val wakelock = powerManager.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "simplecontacts:automaticbackupreceiver")</ID>
-    <ID>MaxLineLength:ChangeSortingDialog.kt$ChangeSortingDialog$class</ID>
-    <ID>MaxLineLength:ChangeSortingDialog.kt$ChangeSortingDialog$if</ID>
     <ID>MaxLineLength:ChooseSocialDialog.kt$ChooseSocialDialog$binding.dialogChooseSocial.addView(item.root, RadioGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))</ID>
     <ID>MaxLineLength:ChooseSocialDialog.kt$ChooseSocialDialog$class</ID>
     <ID>MaxLineLength:Config.kt$Config$set</ID>
@@ -98,9 +96,6 @@
     <ID>MaxLineLength:FavoritesFragment.kt$FavoritesFragment$(innerBinding.fragmentList.layoutManager as? MyGridLayoutManager)?.spanCount = context!!.config.contactsGridColumnCount</ID>
     <ID>MaxLineLength:FavoritesFragment.kt$FavoritesFragment$class</ID>
     <ID>MaxLineLength:FilterContactSourcesAdapter.kt$FilterContactSourcesAdapter.ViewHolder$filterContactSourceCheckbox.setColors(activity.getProperTextColor(), activity.getProperPrimaryColor(), activity.getProperBackgroundColor())</ID>
-    <ID>MaxLineLength:FilterContactSourcesDialog.kt$FilterContactSourcesDialog$.</ID>
-    <ID>MaxLineLength:FilterContactSourcesDialog.kt$FilterContactSourcesDialog$binding.filterContactSourcesList.adapter = FilterContactSourcesAdapter(activity, contactSourcesWithCount, selectedSources)</ID>
-    <ID>MaxLineLength:FilterContactSourcesDialog.kt$FilterContactSourcesDialog$val selectedContactSources = (binding.filterContactSourcesList.adapter as FilterContactSourcesAdapter).getSelectedContactSources()</ID>
     <ID>MaxLineLength:GroupContactsActivity.kt$GroupContactsActivity$private fun getDefaultRingtoneUri()</ID>
     <ID>MaxLineLength:GroupsAdapter.kt$GroupsAdapter$activity: SimpleActivity</ID>
     <ID>MaxLineLength:GroupsFragment.kt$GroupsFragment$class</ID>
@@ -232,7 +227,6 @@
     <ID>VariableNaming:VcfImporter.kt$VcfImporter$val IMs = ArrayList&lt;IM&gt;()</ID>
     <ID>VariableNaming:ViewContactActivity.kt$ViewContactActivity$val IM = it</ID>
     <ID>VariableNaming:ViewContactActivity.kt$ViewContactActivity$var IMs = contact!!.IMs.toMutableSet() as LinkedHashSet&lt;IM&gt;</ID>
-    <ID>WildcardImport:ChangeSortingDialog.kt$import org.fossify.commons.helpers.*</ID>
     <ID>WildcardImport:ContactsAdapter.kt$import org.fossify.commons.extensions.*</ID>
     <ID>WildcardImport:ContactsAdapter.kt$import org.fossify.commons.helpers.*</ID>
     <ID>WildcardImport:ContactsAdapter.kt$import org.fossify.contacts.helpers.*</ID>

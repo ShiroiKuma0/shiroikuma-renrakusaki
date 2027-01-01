@@ -53,6 +53,9 @@ fun Context.getOwnContacts(
     showOnlyContactsWithNumbers: Boolean = baseConfig.showOnlyContactsWithNumbers,
     callback: (ArrayList<Contact>) -> Unit,
 ) {
+    // Single accounts can no longer be hidden (白い熊, 2027-01-01: “it goes”): a choice stored by an earlier build,
+    // or brought back by an import, would hide contacts with nothing on the screen to show them again.
+    if (baseConfig.ignoredContactSources.isNotEmpty()) baseConfig.ignoredContactSources = HashSet()
     // Commons merges same-name entries itself — and may then keep an entry that is dropped below, losing the
     // row. So when it would merge, everything is loaded unmerged and the merge is done here, afterwards.
     val mergeHere = !getAll && ignoredContactSources.isEmpty() && baseConfig.mergeDuplicateContacts

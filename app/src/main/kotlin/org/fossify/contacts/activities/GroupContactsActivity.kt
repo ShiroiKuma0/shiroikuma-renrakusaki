@@ -1,10 +1,10 @@
 package org.fossify.contacts.activities
 
+import org.fossify.commons.helpers.LocalContactsHelper
+import org.fossify.contacts.extensions.pickRingtone
+import org.fossify.commons.models.AlarmSound
 import org.fossify.commons.extensions.rippleDrawable
-import android.app.Activity
 import android.content.Intent
-import android.media.RingtoneManager
-import android.net.Uri
 import android.os.Bundle
 import androidx.coordinatorlayout.widget.CoordinatorLayout
 import org.fossify.commons.extensions.*
@@ -33,7 +33,7 @@ class GroupContactsActivity : SimpleActivity(), RemoveFromGroupListener, Refresh
     private val binding by viewBinding(ActivityGroupContactsBinding::inflate)
     lateinit var group: Group
 
-    protected val INTENT_SELECT_RINGTONE = 600
+    private val PICK_RINGTONE_INTENT_ID = 1500
 
     protected var contact: Contact? = null
 
@@ -89,15 +89,11 @@ class GroupContactsActivity : SimpleActivity(), RemoveFromGroupListener, Refresh
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, resultData: Intent?) {
         super.onActivityResult(requestCode, resultCode, resultData)
-        if (requestCode == INTENT_SELECT_RINGTONE && resultCode == Activity.RESULT_OK && resultData != null) {
-            val extras = resultData.extras
-            if (extras?.containsKey(RingtoneManager.EXTRA_RINGTONE_PICKED_URI) == true) {
-                val uri = extras.getParcelable<Uri>(RingtoneManager.EXTRA_RINGTONE_PICKED_URI) ?: return
-                try {
-                    setRingtoneOnSelected(uri)
-                } catch (e: Exception) {
-                    showErrorToast(e)
-                }
+        if (requestCode == PICK_RINGTONE_INTENT_ID && resultCode == RESULT_OK && resultData?.data != null) {
+            try {
+                setRingtoneOnGroup(storeNewYourAlarmSound(resultData))
+            } catch (e: Exception) {
+                showErrorToast(e)
             }
         }
     }
@@ -142,12 +138,7 @@ class GroupContactsActivity : SimpleActivity(), RemoveFromGroupListener, Refresh
     }
 
     private fun assignRingtoneToGroup() {
-        val ringtonePickerIntent = getRingtonePickerIntent()
-        try {
-            startActivityForResult(ringtonePickerIntent, INTENT_SELECT_RINGTONE)
-        } catch (e: Exception) {
-            toast(e.toString())
-        }
+        pickRingtone(null, PICK_RINGTONE_INTENT_ID, ::setRingtoneOnGroup)
     }
 
     private fun updateContacts(contacts: ArrayList<Contact>) {
@@ -195,23 +186,17 @@ class GroupContactsActivity : SimpleActivity(), RemoveFromGroupListener, Refresh
         }
     }
 
-    private fun getDefaultRingtoneUri() = RingtoneManager.getActualDefaultRingtoneUri(this, RingtoneManager.TYPE_RINGTONE)
-
-    private fun getRingtonePickerIntent(): Intent {
-        val defaultRingtoneUri = getDefaultRingtoneUri()
-
-        return Intent(RingtoneManager.ACTION_RINGTONE_PICKER).apply {
-            putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, true)
-            putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
-            putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_RINGTONE)
-            putExtra(RingtoneManager.EXTRA_RINGTONE_DEFAULT_URI, defaultRingtoneUri)
-            putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, defaultRingtoneUri)
-        }
-    }
-
-    private fun setRingtoneOnSelected(uri: Uri) {
-        groupContacts.forEach {
-            ContactsHelper(this).updateRingtone(it.contactId.toString(), uri.toString())
+    private fun setRingtoneOnGroup(sound: AlarmSound) {
+        val contacts = groupContacts.toList()
+        ensureBackgroundThread {
+            contacts.forEach {
+                // a private contact's id means nothing, or another contact, in the system's store
+                if (it.isPrivate()) {
+                    LocalContactsHelper(this).updateRingtone(it.contactId, sound.uri)
+                } else {
+                    ContactsHelper(this).updateRingtone(it.contactId.toString(), sound.uri)
+                }
+            }
         }
     }
 }

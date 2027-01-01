@@ -1,6 +1,9 @@
 package org.fossify.contacts.activities
 
-import android.app.Activity
+import org.fossify.commons.extensions.getFilenameFromPath
+import org.fossify.contacts.extensions.pickRingtone
+import org.fossify.commons.extensions.storeNewYourAlarmSound
+import org.fossify.commons.models.AlarmSound
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.drawable.ColorDrawable
@@ -41,7 +44,6 @@ import org.fossify.contacts.extensions.shareContacts
 abstract class ContactActivity : SimpleActivity() {
     companion object {
         protected const val PICK_RINGTONE_INTENT_ID = 1500
-        protected const val INTENT_SELECT_RINGTONE = 600
     }
 
     protected var contact: Contact? = null
@@ -56,24 +58,23 @@ abstract class ContactActivity : SimpleActivity() {
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, resultData: Intent?) {
         super.onActivityResult(requestCode, resultCode, resultData)
-        if (requestCode == PICK_RINGTONE_INTENT_ID && resultCode == RESULT_OK && resultData != null && resultData.dataString != null) {
-            customRingtoneSelected(Uri.decode(resultData.dataString!!))
-        } else if (requestCode == INTENT_SELECT_RINGTONE && resultCode == Activity.RESULT_OK && resultData != null) {
-            val extras = resultData.extras
-            if (extras?.containsKey(RingtoneManager.EXTRA_RINGTONE_PICKED_URI) == true) {
-                val uri = extras.getParcelable<Uri>(RingtoneManager.EXTRA_RINGTONE_PICKED_URI)
-                try {
-                    systemRingtoneSelected(uri)
-                } catch (e: Exception) {
-                    showErrorToast(e)
-                }
+        if (requestCode == PICK_RINGTONE_INTENT_ID && resultCode == RESULT_OK && resultData?.data != null) {
+            try {
+                ringtoneSelected(storeNewYourAlarmSound(resultData))
+            } catch (e: Exception) {
+                showErrorToast(e)
             }
         }
     }
 
-    abstract fun customRingtoneSelected(ringtonePath: String)
+    /** A ringtone was chosen; its address is as a contact stores it, empty for silence. */
+    abstract fun ringtoneSelected(sound: AlarmSound)
 
-    abstract fun systemRingtoneSelected(uri: Uri?)
+    protected fun pickRingtone() = pickRingtone(contact!!.ringtone, PICK_RINGTONE_INTENT_ID, ::ringtoneSelected)
+
+    /** What a stored ringtone is called; the end of its address where the sound is gone. */
+    protected fun ringtoneTitle(uri: Uri): String =
+        RingtoneManager.getRingtone(this, uri)?.getTitle(this) ?: uri.toString().getFilenameFromPath()
 
     fun showPhotoPlaceholder(photoView: ImageView) {
         photoView.setImageResource(R.drawable.ic_unknown_contact)
@@ -227,23 +228,4 @@ abstract class ContactActivity : SimpleActivity() {
     }
 
     protected fun getDefaultRingtoneUri() = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
-
-    protected fun getRingtonePickerIntent(): Intent {
-        val defaultRingtoneUri = getDefaultRingtoneUri()
-        val currentRingtoneUri = if (contact!!.ringtone != null && contact!!.ringtone!!.isNotEmpty()) {
-            Uri.parse(contact!!.ringtone)
-        } else if (contact!!.ringtone?.isNotEmpty() == false) {
-            null
-        } else {
-            defaultRingtoneUri
-        }
-
-        return Intent(RingtoneManager.ACTION_RINGTONE_PICKER).apply {
-            putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, true)
-            putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
-            putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_RINGTONE)
-            putExtra(RingtoneManager.EXTRA_RINGTONE_DEFAULT_URI, defaultRingtoneUri)
-            putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, currentRingtoneUri)
-        }
-    }
 }

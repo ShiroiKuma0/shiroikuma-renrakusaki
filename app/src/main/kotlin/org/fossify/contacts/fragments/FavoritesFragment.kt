@@ -14,6 +14,7 @@ import org.fossify.commons.models.contacts.Contact
 import org.fossify.commons.views.MyGridLayoutManager
 import org.fossify.commons.views.MyLinearLayoutManager
 import org.fossify.commons.views.MyRecyclerView
+import org.fossify.contacts.activities.InsertOrEditContactActivity
 import org.fossify.contacts.activities.MainActivity
 import org.fossify.contacts.activities.SimpleActivity
 import org.fossify.contacts.adapters.ContactsAdapter
@@ -45,6 +46,11 @@ class FavoritesFragment(context: Context, attributeSet: AttributeSet) : MyViewPa
     }
 
     override fun placeholderClicked() {
+        if (isEmptiedByFilter()) {
+            (activity as? MainActivity)?.openFilters()
+            (activity as? InsertOrEditContactActivity)?.openFilters()
+            return
+        }
         showAddFavoritesDialog()
     }
 
@@ -69,7 +75,7 @@ class FavoritesFragment(context: Context, attributeSet: AttributeSet) : MyViewPa
      * "Set numbers for calling". Re-runnable, and it says so when there is nothing left to ask about.
      */
     fun setNumbersForCalling() {
-        (activity as? SimpleActivity)?.runCallNumberSweep(favouriteContacts)
+        (activity as? SimpleActivity)?.runCallNumberSweep(pageContacts)
     }
 
     /** Start multi-select from the toolbar, which is where it lives while tap-to-dial owns long-press. */
@@ -79,7 +85,7 @@ class FavoritesFragment(context: Context, attributeSet: AttributeSet) : MyViewPa
 
     /** The one-time offer of that sweep, made when this tab is first looked at with dialling on. */
     fun offerNumbersForCallingOnce() {
-        (activity as? SimpleActivity)?.offerCallNumberSweepOnce(favouriteContacts)
+        (activity as? SimpleActivity)?.offerCallNumberSweepOnce(pageContacts)
     }
 
     fun setupContactsFavoritesAdapter(contacts: List<Contact>) {
@@ -119,6 +125,7 @@ class FavoritesFragment(context: Context, attributeSet: AttributeSet) : MyViewPa
                         val items = adapter.contactItems
                         saveCustomOrderToPrefs(items)
                         setupLetterFastscroller(items)
+                        onListChanged?.invoke()
                     }
                 }
             }
@@ -199,7 +206,12 @@ class FavoritesFragment(context: Context, attributeSet: AttributeSet) : MyViewPa
 
     private fun saveCustomOrderToPrefs(items: List<Contact>) {
         activity?.apply {
-            val orderIds = items.map { it.id }
+            // While the page is narrowed or searched, [items] is a part of it: the shown ones change places among
+            // themselves and every other favorite stays where it is.
+            val shown = items.map { it.id }.toSet()
+            val moved = items.iterator()
+            pageContacts = pageContacts.map { if (it.id in shown && moved.hasNext()) moved.next() else it }
+            val orderIds = pageContacts.map { it.id }
             val orderGsonString = Gson().toJson(orderIds)
             config.favoritesContactsOrder = orderGsonString
         }

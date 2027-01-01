@@ -15,6 +15,39 @@ is a plain number that rises by one with every build. Until 2026-12-24 this hist
 
 ## Unreleased
 
+### 白い熊 連絡先
+
+- **Filters in the house look, over Contacts and Favorites** and in the chooser another app opens: a bar
+  with the shares of private, private + visible and system contacts (a tap shows only those), a row with
+  what is on or the pinned filters, and a part that opens under it. New filters: with or without a
+  number, with or without a photo, with a birthday, and by the route a contact is called by. Chips are
+  rearranged and pinned by a long-press drag; the order, the pins and the filters travel in the export.
+- **Sorting is in the same place**: a tap on the chosen order turns it round, and it now takes effect on
+  the letter sections too. The dialogs “Sort by” and “Filter” and their two icons are gone.
+- **The search field shows “found / total”** and has a ✕ that empties the text only.
+- **Single accounts can no longer be hidden.** What the old “Filter” dialog had hidden is shown again.
+- On the folded screen the buttons 一 二 三 四 詳 are in the opened filters, as the line “Columns”.
+- **UI page → Filters**: the colours and sizes, shared with the file dialog; *Maintenance → Reset filter
+  order*. Long labels no longer push a slider off the folded screen.
+- Dragging a favorite while searching no longer loses the order of the favorites not shown.
+- **Files are saved, opened and found in the family's own file dialog**, from our Commons: the export
+  directory, exports and their import, contact files (VCF), fonts, the directory of the automatic
+  backups, a contact's photo, a ringtone of one's own. Android's picker no longer opens anywhere:
+  without the access to all files the dialog asks for it. An export directory chosen earlier goes on
+  working.
+- **Sharing a contact opens the family's own share dialog**: every app as a pill that can be moved,
+  hidden and edited, and direct targets inside other apps.
+- **The access to all files is asked for at the start** when it is missing, with “Grant” and “Not now”.
+- **UI page → File dialog and Share dialog**, two new sections: the access, the tag list file of the
+  search and the colours of both dialogs. They travel in the export.
+- **“App language” reaches every screen**, below Android 13 too: the file dialog, the share dialog,
+  About and the other screens of our Commons followed the phone's language there.
+- **The ringtone of a contact or a group is chosen in the family's own list**, not in Android's: the
+  default, no sound, the phone's ringtones and added ones, which stay in the list under their names.
+  A ringtone given to a group now also reaches its private contacts, and “no sound” works there.
+- “Export folder” is now called “Export directory”.
+- Built against our Commons `7.1.3-sk12` (before: `7.1.3-sk2`).
+
 ## 1.6.0+2026-07-27.23-42.g6ce54d44+144 — 2026-12-24
 
 Built on the `upstream/main` commit `6ce54d44` (2026-07-27), upstream version `1.6.0`. Since `1.6.0+141`;

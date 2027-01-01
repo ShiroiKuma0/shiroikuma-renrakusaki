@@ -45,16 +45,6 @@
         android:title="@string/set_numbers_for_calling"
         app:showAsAction="never" />
     <item
-        android:id="@+id/sort"
-        android:icon="@drawable/ic_sort_vector"
-        android:title="@string/sort_by"
-        app:showAsAction="ifRoom" />
-    <item
-        android:id="@+id/filter"
-        android:icon="@drawable/ic_filter_vector"
-        android:title="@string/filter"
-        app:showAsAction="ifRoom" />
-    <item
         android:id="@+id/dialpad"
         android:icon="@drawable/ic_dialpad_vector"
         android:title="@string/dialpad"

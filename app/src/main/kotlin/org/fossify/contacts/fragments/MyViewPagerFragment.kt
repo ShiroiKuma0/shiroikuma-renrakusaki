@@ -33,6 +33,9 @@ import org.fossify.contacts.databinding.FragmentLettersLayoutBinding
 import org.fossify.contacts.extensions.ThemeSlot
 import org.fossify.contacts.extensions.config
 import org.fossify.contacts.extensions.themeColor
+import org.fossify.contacts.filters.ContactFilter
+import org.fossify.contacts.filters.FilterHost
+import org.fossify.contacts.filters.visibilityStateOf
 import org.fossify.contacts.helpers.AVOID_CHANGING_TEXT_TAG
 import org.fossify.contacts.helpers.AVOID_CHANGING_VISIBILITY_TAG
 import org.fossify.contacts.helpers.Config
@@ -53,6 +56,27 @@ abstract class MyViewPagerFragment<Binding : MyViewPagerFragment.InnerBinding>(c
     private lateinit var config: Config
     protected lateinit var innerBinding: Binding
 
+    /** Everything of this page before it is narrowed, in its order. */
+    protected var pageContacts = listOf<Contact>()
+
+    /** What narrows the page (filters/FilterHost); on the main screen it is remembered, in the chooser it is not. */
+    var listFilter = ContactFilter.NONE
+        private set
+    private var searchQuery = ""
+
+    var shownCount = 0
+        protected set
+    var totalCount = 0
+        protected set
+
+    /** The counts, the filter or the order changed. */
+    var onListChanged: (() -> Unit)? = null
+
+    /** The list was filled anew after a tap on a filter. */
+    var onListRebuilt: (() -> Unit)? = null
+
+    val listView: MyRecyclerView get() = innerBinding.fragmentList
+
     var skipHashComparing = false
     var forceListRedraw = false
 
@@ -60,6 +84,7 @@ abstract class MyViewPagerFragment<Binding : MyViewPagerFragment.InnerBinding>(c
         config = activity.config
         if (this.activity == null) {
             this.activity = activity
+            filterKey()?.let { listFilter = ContactFilter.decode(config.getContactFilter(it)) }
             innerBinding.fragmentFab.beGoneIf(activity is InsertOrEditContactActivity)
             innerBinding.fragmentFab.setOnClickListener {
                 fabClicked()
@@ -127,6 +152,7 @@ abstract class MyViewPagerFragment<Binding : MyViewPagerFragment.InnerBinding>(c
         if (this !is GroupsFragment) {
             (innerBinding.fragmentList.adapter as? ContactsAdapter)?.apply {
                 config.sorting = if (startNameWithSurname) SORT_BY_SURNAME else SORT_BY_FIRST_NAME
+                config.defaultSorting = config.sorting
                 (this@MyViewPagerFragment.activity!! as MainActivity).refreshContacts(TAB_CONTACTS or TAB_FAVORITES)
             }
         }
@@ -146,7 +172,7 @@ abstract class MyViewPagerFragment<Binding : MyViewPagerFragment.InnerBinding>(c
         }
 
         allContacts = contacts
-        val filtered = when (this) {
+        pageContacts = when (this) {
             is GroupsFragment -> contacts
             is FavoritesFragment -> {
                 val contactSources = activity!!.getVisibleContactSources()
@@ -166,6 +192,9 @@ abstract class MyViewPagerFragment<Binding : MyViewPagerFragment.InnerBinding>(c
             }
         }
 
+        val filtered = listFilter.apply(context, pageContacts)
+        if (this !is GroupsFragment) totalCount = pageContacts.size
+
         var currentHash = 0
         filtered.forEach {
             currentHash += it.getHashWithoutPrivatePhoto()
@@ -183,9 +212,54 @@ abstract class MyViewPagerFragment<Binding : MyViewPagerFragment.InnerBinding>(c
                     innerBinding.fragmentPlaceholder2.beGone()
                     innerBinding.fragmentPlaceholder2.tag = AVOID_CHANGING_VISIBILITY_TAG
                 }
+                onListChanged?.invoke()
             }
+        } else {
+            activity?.runOnUiThread { onListChanged?.invoke() }
         }
     }
+
+    // The filter is remembered per page on the main screen only: the chooser opens with the whole list.
+    private fun filterKey(): String? = when {
+        activity !is MainActivity -> null
+        this is ContactsFragment -> FilterHost.SCREEN_CONTACTS
+        this is FavoritesFragment -> FilterHost.SCREEN_FAVORITES
+        else -> null
+    }
+
+    /** Narrows the page by [filter] at once, keeping the search. */
+    fun changeFilter(filter: ContactFilter) {
+        if (filter == listFilter) return
+        listFilter = filter
+        filterKey()?.let { config.setContactFilter(it, filter.encode()) }
+        finishActMode()
+        lastHashCode = 0
+        setupContacts(filter.apply(context, pageContacts))
+        if (searchQuery.isNotEmpty()) onSearchQueryChanged(searchQuery)
+        innerBinding.fragmentList.scrollToPosition(0)
+        onListRebuilt?.invoke()
+        onListChanged?.invoke()
+    }
+
+    /** How many contacts of the whole page are in each state. */
+    fun stateCounts(): Map<String, Int> = pageContacts.groupingBy { visibilityStateOf(it) }.eachCount()
+
+    // A list that is empty only because it is narrowed says so, and offers the filters instead of its usual line.
+    private fun showEmptyReason(shown: Int) {
+        if (shown > 0 || innerBinding.fragmentPlaceholder.tag == AVOID_CHANGING_TEXT_TAG) return
+        val narrowed = pageContacts.isNotEmpty()
+        innerBinding.fragmentPlaceholder.setText(
+            if (this is FavoritesFragment && !narrowed) R.string.no_favorites else org.fossify.commons.R.string.no_contacts_found
+        )
+        innerBinding.fragmentPlaceholder2.setText(
+            if (this is FavoritesFragment && !narrowed) org.fossify.commons.R.string.add_favorites else org.fossify.commons.R.string.change_filter
+        )
+        innerBinding.fragmentPlaceholder2.underlineText()
+        innerBinding.fragmentPlaceholder2.beVisibleIf(narrowed || this is FavoritesFragment)
+    }
+
+    /** True when the list is empty only because a filter is on. */
+    protected fun isEmptiedByFilter() = listFilter.isOn && pageContacts.isNotEmpty()
 
     private fun sortFavourites(contacts: List<Contact>): List<Contact> {
         val favoritesOrder = activity?.config?.favoritesContactsOrder
@@ -206,11 +280,16 @@ abstract class MyViewPagerFragment<Binding : MyViewPagerFragment.InnerBinding>(c
             is GroupsFragment -> {
                 setupGroupsAdapter(contacts) {
                     groupsIgnoringSearch = (innerBinding.fragmentList.adapter as? GroupsAdapter)?.groups ?: ArrayList()
+                    shownCount = groupsIgnoringSearch.size
+                    totalCount = groupsIgnoringSearch.size
+                    onListChanged?.invoke()
                 }
             }
 
             is FavoritesFragment -> {
                 setupContactsFavoritesAdapter(contacts)
+                shownCount = contacts.size
+                showEmptyReason(contacts.size)
                 contactsIgnoringSearch = (innerBinding.fragmentList.adapter as? ContactsAdapter)?.contactItems ?: listOf()
                 setupLetterFastscroller(contacts)
                 innerBinding.letterFastscrollerThumb.setupWithFastScroller(innerBinding.letterFastscroller)
@@ -218,6 +297,8 @@ abstract class MyViewPagerFragment<Binding : MyViewPagerFragment.InnerBinding>(c
 
             is ContactsFragment -> {
                 setupContactsAdapter(contacts)
+                shownCount = contacts.size
+                showEmptyReason(contacts.size)
                 contactsIgnoringSearch = (innerBinding.fragmentList.adapter as? ContactsAdapter)?.contactItems ?: ArrayList()
                 setupLetterFastscroller(contacts)
                 innerBinding.letterFastscrollerThumb.setupWithFastScroller(innerBinding.letterFastscroller)
@@ -330,6 +411,7 @@ abstract class MyViewPagerFragment<Binding : MyViewPagerFragment.InnerBinding>(c
     fun onSearchQueryChanged(text: String) {
         val adapter = innerBinding.fragmentList.adapter
         val fixedText = text.trim().replace("\\s+".toRegex(), " ")
+        searchQuery = text
         if (adapter is ContactsAdapter) {
             val shouldNormalize = fixedText.normalizeString() == fixedText
             val foldedQuery = foldKana(fixedText)
@@ -364,6 +446,8 @@ abstract class MyViewPagerFragment<Binding : MyViewPagerFragment.InnerBinding>(c
             innerBinding.fragmentPlaceholder.beVisibleIf(filtered.isEmpty())
             adapter.updateItems(filtered, fixedText.normalizeString())
             setupLetterFastscroller(filtered)
+            shownCount = filtered.size
+            onListChanged?.invoke()
         } else if (adapter is GroupsAdapter) {
             val filtered = groupsIgnoringSearch.filter {
                 it.title.contains(fixedText, true)
@@ -375,22 +459,26 @@ abstract class MyViewPagerFragment<Binding : MyViewPagerFragment.InnerBinding>(c
 
             innerBinding.fragmentPlaceholder.beVisibleIf(filtered.isEmpty())
             adapter.updateItems(filtered, text)
+            shownCount = filtered.size
+            onListChanged?.invoke()
         }
     }
 
     fun onSearchClosed() {
+        searchQuery = ""
         if (innerBinding.fragmentList.adapter is ContactsAdapter) {
             (innerBinding.fragmentList.adapter as? ContactsAdapter)?.updateItems(contactsIgnoringSearch)
             setupLetterFastscroller(contactsIgnoringSearch)
             setupViewVisibility(contactsIgnoringSearch.isNotEmpty())
+            shownCount = contactsIgnoringSearch.size
+            showEmptyReason(shownCount)
         } else if (innerBinding.fragmentList.adapter is GroupsAdapter) {
             (innerBinding.fragmentList.adapter as? GroupsAdapter)?.updateItems(ArrayList(groupsIgnoringSearch))
             setupViewVisibility(groupsIgnoringSearch.isNotEmpty())
+            shownCount = groupsIgnoringSearch.size
         }
 
-        if (this is FavoritesFragment && innerBinding.fragmentPlaceholder.tag != AVOID_CHANGING_TEXT_TAG) {
-            innerBinding.fragmentPlaceholder.text = activity?.getString(R.string.no_favorites)
-        }
+        onListChanged?.invoke()
     }
 
     fun setupViewVisibility(hasItemsToShow: Boolean) {

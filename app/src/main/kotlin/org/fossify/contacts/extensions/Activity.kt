@@ -6,6 +6,9 @@ import android.content.Context
 import android.content.Intent
 import org.fossify.commons.helpers.TAB_CALL_HISTORY
 import android.net.Uri
+import android.os.SystemClock
+import androidx.activity.result.ActivityResultLauncher
+import androidx.annotation.StringRes
 import androidx.core.view.children
 import com.google.android.material.appbar.MaterialToolbar
 import org.fossify.commons.activities.BaseSimpleActivity
@@ -23,6 +26,9 @@ import org.fossify.commons.extensions.showErrorToast
 import org.fossify.commons.extensions.toFileDirItem
 import org.fossify.commons.extensions.toast
 import org.fossify.commons.extensions.tryInitiateCall
+import org.fossify.commons.filedialog.ChooseDirectory
+import org.fossify.commons.filedialog.DirectoryRequest
+import org.fossify.commons.filedialog.SkFiles
 import org.fossify.commons.helpers.CONTACT_ID
 import org.fossify.commons.helpers.ContactsHelper
 import org.fossify.commons.helpers.IS_PRIVATE
@@ -52,6 +58,7 @@ import org.fossify.contacts.helpers.VcfExporter
 import org.fossify.contacts.helpers.callNumberViaRindenwa
 import org.fossify.contacts.helpers.contactCallsViaRin
 import org.fossify.contacts.helpers.effectiveRinAccount
+import java.io.File
 
 fun SimpleActivity.startCallIntent(recipient: String) {
     handlePermission(PERMISSION_CALL_PHONE) {
@@ -214,6 +221,28 @@ fun Activity.editContact(contact: Contact) {
         putExtra(CONTACT_ID, contact.id)
         putExtra(IS_PRIVATE, contact.isPrivate())
         startActivity(this)
+    }
+}
+
+/**
+ * Asks for a directory from inside a dialog, where no launcher can be registered beforehand, and hands back its path.
+ * [path] is where to begin. The key is new each time: an answer left over from an activity that is gone reaches nobody.
+ */
+fun SimpleActivity.chooseDirectoryPath(@StringRes what: Int, path: String, callback: (String) -> Unit) {
+    var launcher: ActivityResultLauncher<DirectoryRequest>? = null
+    launcher = activityResultRegistry.register("choose_directory_${SystemClock.elapsedRealtimeNanos()}", ChooseDirectory()) { uri ->
+        launcher?.unregister()
+        val directory = SkFiles.directory(uri)
+        if (directory != null) {
+            callback(directory.path)
+        } else if (uri != null) {
+            toast(R.string.files_not_on_device)
+        }
+    }
+    val start = path.takeIf { it.isNotEmpty() }?.let { Uri.fromFile(File(it)) }
+    runCatching { launcher.launch(DirectoryRequest(what, start)) }.onFailure {
+        launcher.unregister()
+        toast(org.fossify.commons.R.string.no_app_found)
     }
 }
 

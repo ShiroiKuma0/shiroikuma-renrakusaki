@@ -1,5 +1,6 @@
 package org.fossify.contacts.activities
 
+import org.fossify.commons.models.AlarmSound
 import android.graphics.drawable.GradientDrawable
 import android.app.Activity
 import android.content.ActivityNotFoundException
@@ -8,7 +9,6 @@ import android.content.ContentValues
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.drawable.Drawable
-import android.media.AudioManager
 import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Bundle
@@ -31,7 +31,6 @@ import androidx.core.content.ContextCompat
 import androidx.core.widget.doAfterTextChanged
 import org.fossify.commons.dialogs.ConfirmationAdvancedDialog
 import org.fossify.commons.dialogs.RadioGroupDialog
-import org.fossify.commons.dialogs.SelectAlarmSoundDialog
 import org.fossify.commons.extensions.applyColorFilter
 import org.fossify.commons.extensions.beGone
 import org.fossify.commons.extensions.beInvisible
@@ -63,6 +62,10 @@ import org.fossify.commons.extensions.toast
 import org.fossify.commons.extensions.updateTextColors
 import org.fossify.commons.extensions.value
 import org.fossify.commons.extensions.viewBinding
+import org.fossify.commons.filedialog.OpenFile
+import org.fossify.commons.filedialog.OpenRequest
+import org.fossify.commons.filedialog.SkFileKind
+import org.fossify.commons.filedialog.SkFiles
 import org.fossify.commons.helpers.CONTACT_ID
 import org.fossify.commons.helpers.ContactsHelper
 import org.fossify.commons.helpers.DEFAULT_ADDRESS_TYPE
@@ -158,7 +161,6 @@ import java.util.Locale
 class EditContactActivity : ContactActivity() {
     companion object {
         private const val INTENT_TAKE_PHOTO = 1
-        private const val INTENT_CHOOSE_PHOTO = 2
         private const val INTENT_CROP_PHOTO = 3
 
         private const val TAKE_PHOTO = 1
@@ -175,6 +177,16 @@ class EditContactActivity : ContactActivity() {
     private var wasActivityInitialized = false
     private var lastPhotoIntentUri: Uri? = null
     private var isSaving = false
+
+    // The crop app cannot open a bare path: it gets the picture through our FileProvider.
+    private val photoPicker = registerForActivityResult(OpenFile()) { uri ->
+        val picture = SkFiles.directory(uri) ?: return@registerForActivityResult
+        try {
+            startCropPhotoIntent(getCachePhotoUri(picture), null)
+        } catch (e: Exception) {
+            showErrorToast(e)
+        }
+    }
 
     // Fork: reading (フリガナ) + sort-field state. originalPhonetic null = not loaded, which means there
     // is nothing to save — writing then would erase a stored reading the query never came back with.
@@ -255,7 +267,7 @@ class EditContactActivity : ContactActivity() {
         super.onActivityResult(requestCode, resultCode, resultData)
         if (resultCode == RESULT_OK) {
             when (requestCode) {
-                INTENT_TAKE_PHOTO, INTENT_CHOOSE_PHOTO -> startCropPhotoIntent(lastPhotoIntentUri, resultData?.data)
+                INTENT_TAKE_PHOTO -> startCropPhotoIntent(lastPhotoIntentUri, resultData?.data)
                 INTENT_CROP_PHOTO -> updateContactPhoto(lastPhotoIntentUri.toString(), binding.contactPhoto, binding.contactPhotoBottomShadow)
             }
         }
@@ -1000,18 +1012,7 @@ class EditContactActivity : ContactActivity() {
     private fun setupRingtone() {
         binding.contactRingtone.setOnClickListener {
             hideKeyboard()
-            val ringtonePickerIntent = getRingtonePickerIntent()
-            try {
-                startActivityForResult(ringtonePickerIntent, INTENT_SELECT_RINGTONE)
-            } catch (e: Exception) {
-                val currentRingtone = contact!!.ringtone ?: getDefaultAlarmSound(RingtoneManager.TYPE_RINGTONE).uri
-                SelectAlarmSoundDialog(this, currentRingtone, AudioManager.STREAM_RING, PICK_RINGTONE_INTENT_ID, RingtoneManager.TYPE_RINGTONE, true,
-                    onAlarmPicked = {
-                        contact!!.ringtone = it?.uri
-                        binding.contactRingtone.text = it?.title
-                    }, onAlarmSoundDeleted = {}
-                )
-            }
+            pickRingtone()
         }
 
         val ringtone = contact!!.ringtone
@@ -1021,7 +1022,7 @@ class EditContactActivity : ContactActivity() {
             if (ringtone == SILENT) {
                 binding.contactRingtone.text = getString(org.fossify.commons.R.string.no_sound)
             } else {
-                systemRingtoneSelected(Uri.parse(ringtone))
+                binding.contactRingtone.text = ringtoneTitle(Uri.parse(ringtone))
             }
         } else {
             val default = getDefaultAlarmSound(RingtoneManager.TYPE_RINGTONE)
@@ -2065,33 +2066,14 @@ class EditContactActivity : ContactActivity() {
 
     private fun startChoosePhotoIntent() {
         hideKeyboard()
-        val uri = getCachePhotoUri()
-        lastPhotoIntentUri = uri
-        Intent(Intent.ACTION_PICK).apply {
-            type = "image/*"
-            clipData = ClipData("Attachment", arrayOf("text/uri-list"), ClipData.Item(uri))
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
-            putExtra(MediaStore.EXTRA_OUTPUT, uri)
-
-            try {
-                startActivityForResult(this, INTENT_CHOOSE_PHOTO)
-            } catch (e: ActivityNotFoundException) {
-                toast(org.fossify.commons.R.string.no_app_found)
-            } catch (e: Exception) {
-                showErrorToast(e)
-            }
+        runCatching { photoPicker.launch(OpenRequest(R.string.files_what_photo, SkFileKind.PICTURE)) }.onFailure {
+            toast(org.fossify.commons.R.string.no_app_found)
         }
     }
 
-    override fun customRingtoneSelected(ringtonePath: String) {
-        contact!!.ringtone = ringtonePath
-        binding.contactRingtone.text = ringtonePath.getFilenameFromPath()
-    }
-
-    override fun systemRingtoneSelected(uri: Uri?) {
-        contact!!.ringtone = uri?.toString() ?: ""
-        val contactRingtone = RingtoneManager.getRingtone(this, uri)
-        binding.contactRingtone.text = contactRingtone.getTitle(this)
+    override fun ringtoneSelected(sound: AlarmSound) {
+        contact!!.ringtone = sound.uri
+        binding.contactRingtone.text = sound.title
     }
 
     private fun getPhoneNumberTypeId(value: String) = when (value) {

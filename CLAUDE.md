@@ -110,7 +110,7 @@ colors") whenever the installed app id is not `org.fossify.*` — always the cas
 
 - **Source:** the `shiroikuma-commons` fork (`~/git/shiroikuma-commons`, branch `custom`), which strips
   Commons' anti-tamper "fake version" / sideloading checks out entirely.
-- **Delivery:** published to the local Maven repo, consumed as `commons = "7.1.3-sk2"` in
+- **Delivery:** published to the local Maven repo, consumed as `commons = "7.1.3-sk12"` in
   `gradle/libs.versions.toml` (`mavenLocal()` is already a repository in `settings.gradle.kts`).
 - Because Commons itself no longer nags, this app carries **no** in-app workaround — no `getPackageName`
   spoof, no `SIDELOADING_FALSE`, no `res/raw/keep.xml`.
@@ -124,6 +124,49 @@ JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 ./gradlew :commons:publishToMavenLo
 
 A new Commons version is made in the chat of `shiroikuma-commons` (its sync and its `-sk<n>` number); this
 app then moves its `commons` pin to it. The patched AAR lives only in `~/.m2`, not in the repo.
+
+## Files, shares and ringtones — only the dialogs of Commons (from `+145`; no system ones from `+146`)
+
+白い熊, 2027-01-01: all apps built on Commons use only its file dialog and share dialog, and no dialog of
+Android's that has a counterpart of ours. **New code never opens Android's picker, share sheet or ringtone list.**
+
+- **Files:** the contracts `SaveFile`, `OpenFile`, `OpenFiles`, `ChooseDirectory` (commons `filedialog/`) in
+  `registerForActivityResult`; our kinds of file are in `helpers/FileKinds.kt`. From inside a dialog, where no
+  launcher can be registered beforehand: `chooseDirectoryPath` (extensions/Activity.kt).
+- **What comes back is a `file:` address.** Write with `SkFiles.write`, open a directory with `SkFiles.document`,
+  create in it with `SkFiles.createIn`. An export directory stored as `content:` before `+145` goes on working.
+  Another app (the crop app) gets such a file through our FileProvider, `getCachePhotoUri(file)`.
+- **Access to all files** is asked for at the start (`FilesAccess.askAtStart` in `MainActivity.onCreate`). Without
+  it the file dialog asks each time, and nothing can be chosen. Its row, the tag list file and the colours are on
+  the UI page → *File dialog*; the share dialog's colours are in *Share dialog*. The measures of its filters are in
+  the section *Filters*, shared with our own lists.
+- **Shares** go through `sharePathIntent` or `Activity.openShare`.
+- **Ringtones:** `pickRingtone` (extensions/Ringtones.kt), for contacts and groups. A contact stores silence as an
+  **empty** string, never the commons' `SILENT`; null from the dialog means nothing was marked, not silence. An
+  added sound arrives in `onActivityResult` under `PICK_RINGTONE_INTENT_ID`; `storeNewYourAlarmSound` keeps it.
+- **Language:** `AppLanguage.tag`, set in `App.onCreate`, gives the screens of Commons our “App language”. It is
+  asked before there is an application context: read `Config.newInstance(it)`, not `it.config`.
+- Android's own stay: permission requests, settings pages, the camera, the crop app, opening in another app.
+
+## Filters over the lists (from `+149`) — `filters/`
+
+白い熊, 2027-01-01: the house look of the black-yellow skill (“Filters”), over Contacts, Favorites and the chooser
+(`InsertOrEditContactActivity`); Groups shows only the count. It replaced the dialogs “Sort by” and “Filter”.
+
+- `SkFilterHead` is the look: a port of 白い熊 GNU Jami's View-based head (share bar, row of tokens or pins, fold-under,
+  dragging, `SkFilterPrefs`). It knows nothing of contacts. `ContactFilter` is what narrows a list, with the three
+  states of `visibilityStateOf`. `FilterHost` — one per activity, added under the `MySearchMenu` — builds the model
+  from the page on the screen, answers the taps and keeps “found / total” and ✕ in the search field.
+- **Stored, never rename:** the screen keys `contacts` / `favorites`, the group and chip ids in `FilterHost`, the state
+  ids. Keys: `filter.<screen>.*` (order, pins, open), `contact_filter_<screen>` (what is on; main screen only).
+- `MyViewPagerFragment.pageContacts` is the page before the filter, `listFilter` the filter; `changeFilter` applies it.
+  Anything about **all** favorites (custom order, numbers for calling) reads `pageContacts`, never the shown list.
+- A chip is `quiet` when it is lit but narrows nothing (the usual order, the columns): no token, not in the badge. The
+  usual order is the one in force when the filters first came (`Config.defaultSorting`, `defaultCustomOrder`).
+- The fold-under leaves and returns only while no finger is on the list (`attachScrolling`): the list grows under it,
+  and a finger on it would be taken for a movement.
+- Single accounts can no longer be hidden: `getOwnContacts()` empties `ignoredContactSources`, also after an import.
+- Below 600 dp of width 一 二 三 四 詳 are the line “Columns” of the fold-under, above it they are in the search field.
 
 ## The shared bottom bar — Favorites, Contacts, 電話, 臨電話
 

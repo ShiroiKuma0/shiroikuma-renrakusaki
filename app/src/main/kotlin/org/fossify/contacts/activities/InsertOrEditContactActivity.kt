@@ -17,9 +17,8 @@ import org.fossify.contacts.R
 import org.fossify.contacts.extensions.getOwnContacts
 import org.fossify.contacts.adapters.ViewPagerAdapter
 import org.fossify.contacts.databinding.ActivityInsertEditContactBinding
-import org.fossify.contacts.dialogs.ChangeSortingDialog
-import org.fossify.contacts.dialogs.FilterContactSourcesDialog
 import org.fossify.contacts.extensions.config
+import org.fossify.contacts.filters.FilterHost
 import org.fossify.contacts.fragments.MyViewPagerFragment
 import org.fossify.contacts.helpers.ADD_NEW_CONTACT_NUMBER
 import org.fossify.contacts.helpers.KEY_EMAIL
@@ -38,6 +37,13 @@ class InsertOrEditContactActivity : SimpleActivity(), RefreshContactsListener {
     override var isSearchBarEnabled = true
 
     private val binding by viewBinding(ActivityInsertEditContactBinding::inflate)
+
+    private val filters by lazy {
+        FilterHost(this, binding.insertEditMenu, null, { getCurrentFragment() }) {
+            getAllFragments().forEach { it?.forceListRedraw = true }
+            refreshContacts(getTabsMask())
+        }
+    }
 
     private val contactsFavoritesList = arrayListOf(
         TAB_CONTACTS,
@@ -84,10 +90,10 @@ class InsertOrEditContactActivity : SimpleActivity(), RefreshContactsListener {
         super.onResume()
         updateMenuColors()
         setupTabColors()
+        filters.update()
     }
 
     private fun setupOptionsMenu() {
-        binding.insertEditMenu.requireToolbar().inflateMenu(R.menu.menu_insert_or_edit)
         binding.insertEditMenu.toggleHideOnScroll(false)
         binding.insertEditMenu.setupMenu()
 
@@ -99,15 +105,6 @@ class InsertOrEditContactActivity : SimpleActivity(), RefreshContactsListener {
 
         binding.insertEditMenu.onSearchTextChangedListener = { text ->
             getCurrentFragment()?.onSearchQueryChanged(text)
-        }
-
-        binding.insertEditMenu.requireToolbar().setOnMenuItemClickListener { menuItem ->
-            when (menuItem.itemId) {
-                R.id.sort -> showSortingDialog()
-                R.id.filter -> showFilterDialog()
-                else -> return@setOnMenuItemClickListener false
-            }
-            return@setOnMenuItemClickListener true
         }
     }
 
@@ -140,6 +137,7 @@ class InsertOrEditContactActivity : SimpleActivity(), RefreshContactsListener {
 
             override fun onPageSelected(position: Int) {
                 binding.insertEditTabsHolder.getTabAt(position)?.select()
+                filters.update()
                 getAllFragments().forEach {
                     it?.finishActMode()
                 }
@@ -241,6 +239,8 @@ class InsertOrEditContactActivity : SimpleActivity(), RefreshContactsListener {
         if (binding.viewPager.adapter == null) {
             binding.viewPager.adapter = ViewPagerAdapter(this, contactsFavoritesList.filter { it and getTabsMask() != 0 })
         }
+
+        getAllFragments().forEach { it?.onListChanged = { filters.update() } }
 
         this.getOwnContacts {
             if (isDestroyed || isFinishing) {
@@ -354,18 +354,7 @@ class InsertOrEditContactActivity : SimpleActivity(), RefreshContactsListener {
         }
     }
 
-    private fun showSortingDialog() {
-        ChangeSortingDialog(this) {
-            refreshContacts(getTabsMask())
-        }
-    }
-
-    fun showFilterDialog() {
-        FilterContactSourcesDialog(this) {
-            findViewById<MyViewPagerFragment<*>>(R.id.contacts_fragment)?.forceListRedraw = true
-            refreshContacts(getTabsMask())
-        }
-    }
+    fun openFilters() = filters.open()
 
     private fun getTabsMask(): Int {
         var mask = TAB_CONTACTS

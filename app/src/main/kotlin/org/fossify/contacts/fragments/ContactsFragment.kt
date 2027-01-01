@@ -8,6 +8,7 @@ import org.fossify.commons.extensions.areSystemAnimationsEnabled
 import org.fossify.commons.extensions.beGone
 import org.fossify.commons.extensions.beVisibleIf
 import org.fossify.commons.extensions.hideKeyboard
+import org.fossify.commons.helpers.SORT_BY_DATE_CREATED
 import org.fossify.commons.models.contacts.Contact
 import org.fossify.commons.views.MyGridLayoutManager
 import org.fossify.commons.views.MyLinearLayoutManager
@@ -43,9 +44,9 @@ class ContactsFragment(context: Context, attributeSet: AttributeSet) : MyViewPag
 
     override fun placeholderClicked() {
         if (activity is MainActivity) {
-            (activity as MainActivity).showFilterDialog()
+            (activity as MainActivity).openFilters()
         } else if (activity is InsertOrEditContactActivity) {
-            (activity as InsertOrEditContactActivity).showFilterDialog()
+            (activity as InsertOrEditContactActivity).openFilters()
         }
     }
 
@@ -100,7 +101,8 @@ class ContactsFragment(context: Context, attributeSet: AttributeSet) : MyViewPag
 
     // Letter sections apply only to the real Contacts tab — the contact picker (InsertOrEdit) stays a
     // flat list, where folded-away contacts would only get in the way.
-    private fun isGrouped() = activity is MainActivity && context.config.contactsListGrouped
+    // Sections are letters of names, so an order by date shows the flat list too.
+    private fun isGrouped() = activity is MainActivity && context.config.contactsListGrouped && context.config.sorting and SORT_BY_DATE_CREATED == 0
 
     // 詳 detail rows likewise only on the real Contacts tab; they force a single column.
     private fun isDetailMode() = activity is MainActivity && context.config.contactsListDetailMode

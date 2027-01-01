@@ -51,8 +51,6 @@ object MenuPills {
         R.id.open_groups to Row(Role.CONTACT, opens = true, icon = CR.drawable.ic_people_vector),
         R.id.select_favorites to Row(Role.VIEW, icon = CR.drawable.ic_select_all_vector),
         R.id.set_favorite_numbers to Row(Role.CALL, opens = true, icon = CR.drawable.ic_phone_vector),
-        R.id.sort to Row(Role.VIEW, opens = true),
-        R.id.filter to Row(Role.VIEW, opens = true),
         R.id.dialpad to Row(Role.CALL, opens = true),
         R.id.change_view_type to Row(Role.VIEW, opens = true),
         R.id.column_count to Row(Role.VIEW, opens = true),

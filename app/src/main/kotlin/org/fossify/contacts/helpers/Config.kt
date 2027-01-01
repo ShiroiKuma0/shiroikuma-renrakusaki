@@ -284,6 +284,33 @@ class Config(context: Context) : BaseConfig(context) {
         editor.apply()
     }
 
+    // ---- filters (filters/FilterHost): what narrows each page, and the look's own two measures ----
+    fun getContactFilter(screen: String): String = prefs.getString(CONTACT_FILTER_PREFIX + screen, "").orEmpty()
+
+    fun setContactFilter(screen: String, filter: String) = prefs.edit().putString(CONTACT_FILTER_PREFIX + screen, filter).apply()
+
+    var filterGlow: Int
+        get() = prefs.getInt(FILTER_GLOW_SIZE, DEFAULT_FILTER_GLOW)
+        set(value) = prefs.edit().putInt(FILTER_GLOW_SIZE, value).apply()
+
+    var filterDim: Int
+        get() = prefs.getInt(FILTER_DIM, DEFAULT_FILTER_DIM)
+        set(value) = prefs.edit().putInt(FILTER_DIM, value).apply()
+
+    // The order that counts as the usual one, so that it is no token in the filter row: the one in force when the
+    // filters first came (rememberSortDefaults), changed afterwards only with “Start name with surname”.
+    var defaultSorting: Int
+        get() = prefs.getInt(DEFAULT_SORTING, sorting)
+        set(value) = prefs.edit().putInt(DEFAULT_SORTING, value).apply()
+
+    val defaultCustomOrder: Boolean
+        get() = prefs.getBoolean(DEFAULT_CUSTOM_ORDER, isCustomOrderSelected)
+
+    fun rememberSortDefaults() {
+        if (prefs.contains(DEFAULT_SORTING)) return
+        prefs.edit().putInt(DEFAULT_SORTING, sorting).putBoolean(DEFAULT_CUSTOM_ORDER, isCustomOrderSelected).apply()
+    }
+
     var rinAccountsCache: String
         get() = prefs.getString(RIN_ACCOUNTS_CACHE, "") ?: ""
         set(value) = prefs.edit().putString(RIN_ACCOUNTS_CACHE, value).apply()

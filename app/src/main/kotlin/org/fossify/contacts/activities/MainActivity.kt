@@ -33,6 +33,7 @@ import org.fossify.commons.databinding.BottomTablayoutItemBinding
 import org.fossify.commons.dialogs.ChangeViewTypeDialog
 import org.fossify.commons.dialogs.RadioGroupDialog
 import org.fossify.commons.extensions.*
+import org.fossify.commons.filedialog.FilesAccess
 import org.fossify.commons.helpers.*
 import org.fossify.commons.models.FAQItem
 import org.fossify.commons.models.RadioItem
@@ -45,8 +46,6 @@ import org.fossify.contacts.extensions.getOwnContacts
 import org.fossify.contacts.R
 import org.fossify.contacts.adapters.ViewPagerAdapter
 import org.fossify.contacts.databinding.ActivityMainBinding
-import org.fossify.contacts.dialogs.ChangeSortingDialog
-import org.fossify.contacts.dialogs.FilterContactSourcesDialog
 import org.fossify.contacts.extensions.ThemeSlot
 import org.fossify.contacts.extensions.applyThemeFont
 import org.fossify.contacts.extensions.config
@@ -54,6 +53,9 @@ import org.fossify.contacts.extensions.handleGenericContactClick
 import org.fossify.contacts.extensions.launchDialerApp
 import org.fossify.contacts.extensions.themeColor
 import org.fossify.contacts.extensions.tryImportContactsFromFile
+import org.fossify.contacts.filters.ColumnChoice
+import org.fossify.contacts.filters.FilterHost
+import org.fossify.contacts.filters.isNarrowScreen
 import org.fossify.contacts.fragments.ContactsFragment
 import org.fossify.contacts.fragments.FavoritesFragment
 import org.fossify.contacts.fragments.MyViewPagerFragment
@@ -88,6 +90,7 @@ class MainActivity : SimpleActivity(), RefreshContactsListener {
     private var werePermissionsHandled = false
     private var isFirstResume = true
     private var isGettingContacts = false
+    private var resortPending = false
 
     private var storedShowContactThumbnails = false
     private var storedShowPhoneNumbers = false
@@ -119,6 +122,19 @@ class MainActivity : SimpleActivity(), RefreshContactsListener {
     private val columnButtonIds = listOf(R.id.col_1, R.id.col_2, R.id.col_3, R.id.col_4, R.id.col_detail)
     private val columnButtonLabels = listOf("一", "二", "三", "四", "詳")
 
+    private val filters by lazy {
+        val columns = ColumnChoice(
+            labels = columnButtonLabels,
+            chosen = { if (config.contactsListDetailMode) columnButtonLabels.lastIndex else config.contactsListColumns - 1 },
+            choose = { if (it == columnButtonLabels.lastIndex) enableDetailMode() else setContactsColumns(it + 1) },
+        )
+        FilterHost(this, binding.mainMenu, columns, { getCurrentFragment() }) {
+            listOf(R.id.contacts_fragment, R.id.favorites_fragment).forEach { findViewById<MyViewPagerFragment<*>>(it)?.forceListRedraw = true }
+            // a second tap while the lists still load from the first is not lost: they load once more
+            if (isGettingContacts) resortPending = true else refreshContacts(TAB_CONTACTS or TAB_FAVORITES)
+        }
+    }
+
     override var isSearchBarEnabled = true
 
     private val binding by viewBinding(ActivityMainBinding::inflate)
@@ -139,6 +155,8 @@ class MainActivity : SimpleActivity(), RefreshContactsListener {
         setupTabs()
         checkContactPermissions()
         checkWhatsNewDialog()
+        // Waits by itself until the permission requests and any other dialog are gone.
+        FilesAccess.askAtStart(this, R.string.files_access_start)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -241,6 +259,7 @@ class MainActivity : SimpleActivity(), RefreshContactsListener {
 
         updateMenuColors()
         setupTabColors()
+        filters.update()
 
         val configStartNameWithSurname = config.startNameWithSurname
         if (storedStartNameWithSurname != configStartNameWithSurname) {
@@ -314,8 +333,6 @@ class MainActivity : SimpleActivity(), RefreshContactsListener {
     private fun refreshMenuItems() {
         val currentFragment = getCurrentFragment()
         binding.mainMenu.requireToolbar().menu.apply {
-            findItem(R.id.sort).isVisible = currentFragment != findViewById(R.id.groups_fragment)
-            findItem(R.id.filter).isVisible = currentFragment != findViewById(R.id.groups_fragment)
             findItem(R.id.dialpad).isVisible = !config.showDialpadButton
             findItem(R.id.change_view_type).isVisible = currentFragment == findViewById(R.id.favorites_fragment)
             findItem(R.id.column_count).isVisible = currentFragment == findViewById(R.id.favorites_fragment) && config.viewType == VIEW_TYPE_GRID
@@ -324,7 +341,8 @@ class MainActivity : SimpleActivity(), RefreshContactsListener {
             findItem(R.id.blocked_numbers).isVisible = canOpenBlockedNumbers()
             findItem(R.id.open_groups).isVisible = TAB_GROUPS in pagerTabs && currentFragment != findViewById(R.id.groups_fragment)
             val onContactsTab = currentFragment == findViewById(R.id.contacts_fragment)
-            columnButtonIds.forEach { findItem(it).isVisible = onContactsTab }
+            // on the folded screen they stand in the fold-under of the filters, as the line “Columns”
+            columnButtonIds.forEach { findItem(it).isVisible = onContactsTab && !isNarrowScreen() }
 
             // Favorites-only entries: multi-select, which long-press gives up while tap-to-dial owns
             // it, and the sweep that gives every favorite a number to call.
@@ -361,8 +379,6 @@ class MainActivity : SimpleActivity(), RefreshContactsListener {
                 R.id.select_favorites -> findViewById<FavoritesFragment>(R.id.favorites_fragment)?.startSelectMode()
                 R.id.set_favorite_numbers ->
                     findViewById<FavoritesFragment>(R.id.favorites_fragment)?.setNumbersForCalling()
-                R.id.sort -> showSortingDialog(showCustomSorting = getCurrentFragment() is FavoritesFragment)
-                R.id.filter -> showFilterDialog()
                 R.id.dialpad -> launchDialpad()
                 R.id.more_apps_from_us -> launchMoreAppsFromUsIntent()
                 R.id.change_view_type -> changeViewType()
@@ -419,6 +435,7 @@ class MainActivity : SimpleActivity(), RefreshContactsListener {
             handlePermission(PERMISSION_READ_SMS) {
                 config.contactsListDetailMode = true
                 applyColumnButtons()
+                filters.update()
                 findViewById<ContactsFragment>(R.id.contacts_fragment)?.columnCountChanged()
                 refreshContacts(TAB_CONTACTS)
             }
@@ -655,6 +672,9 @@ class MainActivity : SimpleActivity(), RefreshContactsListener {
                     it?.finishActMode()
                 }
                 refreshMenuItems()
+                // the search stays open over a change of page: the new page is searched too
+                if (binding.mainMenu.isSearchOpen) getCurrentFragment()?.onSearchQueryChanged(binding.mainMenu.getCurrentQuery())
+                filters.update()
                 offerFavoriteNumbersIfShowing()
             }
         })
@@ -729,18 +749,7 @@ class MainActivity : SimpleActivity(), RefreshContactsListener {
         binding.mainTabsFolder.attach(binding.mainTabsHolder)
     }
 
-    private fun showSortingDialog(showCustomSorting: Boolean) {
-        ChangeSortingDialog(this, showCustomSorting) {
-            refreshContacts(TAB_CONTACTS or TAB_FAVORITES)
-        }
-    }
-
-    fun showFilterDialog() {
-        FilterContactSourcesDialog(this) {
-            findViewById<MyViewPagerFragment<*>>(R.id.contacts_fragment)?.forceListRedraw = true
-            refreshContacts(TAB_CONTACTS or TAB_FAVORITES)
-        }
-    }
+    fun openFilters() = filters.open()
 
     private fun launchDialpad() {
         hideKeyboard()
@@ -790,9 +799,16 @@ class MainActivity : SimpleActivity(), RefreshContactsListener {
             binding.viewPager.post { selectBarTabForPage() }
         }
 
+        getAllFragments().forEach { it?.onListChanged = { filters.update() } }
+
         this.getOwnContacts { contacts ->
             isGettingContacts = false
             if (isDestroyed || isFinishing) {
+                return@getOwnContacts
+            }
+            if (resortPending) {
+                resortPending = false
+                refreshContacts(ALL_TABS_MASK)
                 return@getOwnContacts
             }
 

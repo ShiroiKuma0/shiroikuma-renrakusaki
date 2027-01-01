@@ -31,6 +31,7 @@ import org.fossify.contacts.helpers.THEME_UNSET
 enum class ThemeGroup(@StringRes val labelRes: Int) {
     FOUNDATION(R.string.theme_group_foundation),
     SEARCH(R.string.theme_group_search),
+    FILTERS(R.string.filters_section),
     TABS(R.string.theme_group_tabs),
     TOPBAR(R.string.theme_group_topbar),
     PHOTO_ICONS(R.string.theme_group_photo_icons),
@@ -84,6 +85,19 @@ enum class ThemeSlot(
     SEARCH_MENU_TEXT("theme_search_menu_text", ThemeGroup.SEARCH, R.string.theme_search_menu_text, role = UiRole.MENU_LABEL),
     SEARCH_BORDER("theme_search_border", ThemeGroup.SEARCH, R.string.theme_search_border, role = UiRole.SEARCH_FRAME),
     COLUMN_BUTTONS("theme_column_buttons", ThemeGroup.SEARCH, R.string.theme_slot_column_buttons, hasFont = true),
+
+    // Filters (filters/SkFilterHead): what the head is drawn in, the three states of a contact, the lines of the
+    // fold-under. A chip for a SIM or a 臨 account wears that route's own colour (Call routes, or 臨電話).
+    FILTER_ACCENT("theme_filter_accent", ThemeGroup.FILTERS, R.string.filters_color_accent, role = UiRole.FILTER_ON),
+    FILTER_BADGE("theme_filter_badge", ThemeGroup.FILTERS, R.string.filters_color_badge, role = UiRole.FILTER_BADGE),
+    FILTER_COUNT("theme_filter_count", ThemeGroup.FILTERS, R.string.filters_color_count, role = UiRole.FILTER_COUNT),
+    FILTER_PRIVATE("theme_filter_private", ThemeGroup.FILTERS, R.string.filters_state_private),
+    FILTER_VISIBLE("theme_filter_visible", ThemeGroup.FILTERS, R.string.filters_state_visible),
+    FILTER_SYSTEM("theme_filter_system", ThemeGroup.FILTERS, R.string.filters_state_system),
+    FILTER_SHOW("theme_filter_show", ThemeGroup.FILTERS, R.string.filters_group_show),
+    FILTER_ROUTE("theme_filter_route", ThemeGroup.FILTERS, R.string.filters_group_route),
+    FILTER_SORT("theme_filter_sort", ThemeGroup.FILTERS, R.string.filters_group_sort),
+    FILTER_COLUMNS("theme_filter_columns", ThemeGroup.FILTERS, R.string.filters_group_columns),
 
     // Tabs
     TAB_BACKGROUND("theme_tab_background", ThemeGroup.TABS, R.string.theme_tab_background, role = UiRole.BOTTOM_BAR_GROUND),
@@ -297,12 +311,18 @@ private fun Context.themeDefault(slot: ThemeSlot): Int = when (slot) {
     ThemeSlot.BACKGROUND, ThemeSlot.PRIMARY, ThemeSlot.TEXT, ThemeSlot.SWITCH_OFF,
     ThemeSlot.SEARCH_FILL, ThemeSlot.SEARCH_TEXT, ThemeSlot.SEARCH_HINT, ThemeSlot.SEARCH_ICON,
     ThemeSlot.SEARCH_MENU_TEXT, ThemeSlot.SEARCH_BORDER,
+    ThemeSlot.FILTER_ACCENT, ThemeSlot.FILTER_BADGE, ThemeSlot.FILTER_COUNT,
     ThemeSlot.TAB_BACKGROUND, ThemeSlot.TAB_SELECTED, ThemeSlot.TAB_UNSELECTED,
     ThemeSlot.TOPBAR_TITLE, ThemeSlot.TOPBAR_NAV -> uiColor(slot.role!!)
 
     ThemeSlot.TEXT_SECONDARY ->
         ColorUtils.blendARGB(themeColor(ThemeSlot.BACKGROUND), themeColor(ThemeSlot.TEXT), SECONDARY_TEXT_BLEND)
     ThemeSlot.SETTINGS_NOTE -> SETTINGS_NOTE_DIM_GOLD
+    ThemeSlot.FILTER_PRIVATE, ThemeSlot.FILTER_COLUMNS -> HEAVY_GREEN
+    ThemeSlot.FILTER_VISIBLE, ThemeSlot.FILTER_ROUTE -> ORANGE
+    ThemeSlot.FILTER_SYSTEM -> HEAVY_BLUE
+    ThemeSlot.FILTER_SHOW -> LIGHT_BLUE
+    ThemeSlot.FILTER_SORT -> themeColor(ThemeSlot.FILTER_ACCENT)
     // denwa's defaults, so a swipe looks the same in both apps: SIM 1 red, SIM 2 blue, accent marking
     ThemeSlot.SWIPE_SIM1 -> SIM1_RED
     ThemeSlot.SWIPE_SIM2 -> SIM2_BLUE

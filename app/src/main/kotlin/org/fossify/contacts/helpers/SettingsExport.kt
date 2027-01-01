@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import android.net.Uri
 import android.os.Environment
 import android.provider.DocumentsContract
+import org.fossify.commons.filedialog.SkFiles
 import androidx.annotation.StringRes
 import androidx.documentfile.provider.DocumentFile
 import org.fossify.commons.extensions.getSharedPrefs
@@ -247,13 +248,12 @@ object SettingsExport {
         val discard: () -> Unit,
     )
 
-    /** The configured export folder (a persisted SAF tree), or null when none was ever picked. */
+    /** The configured export directory (a real path or a persisted SAF tree), or null when none was ever picked. */
     fun configuredDir(context: Context): DocumentFile? =
         context.getSharedPreferences(EXIM_PREFS, Context.MODE_PRIVATE).getString(EXIM_DIR_URI, null)
-            ?.let { runCatching { DocumentFile.fromTreeUri(context, Uri.parse(it)) }.getOrNull() }
-            ?.takeIf { it.isDirectory }
+            ?.let { SkFiles.document(context, Uri.parse(it)) }
 
-    /** The raw persisted tree URI, for the Export/Import page's folder picker. */
+    /** Its raw address, "file:" or "content:", for the Export/Import page's directory picker. */
     fun configuredDirUri(context: Context): Uri? =
         context.getSharedPreferences(EXIM_PREFS, Context.MODE_PRIVATE).getString(EXIM_DIR_URI, null)
             ?.let { runCatching { Uri.parse(it) }.getOrNull() }
@@ -286,10 +286,10 @@ object SettingsExport {
         }
 
         val dir = configuredDir(context) ?: return null
-        val file = dir.createFile("application/zip", name) ?: error("cannot create a file in ${dir.name}")
+        val file = SkFiles.createIn(dir, "application/zip", name) ?: error("cannot create a file in ${dir.name}")
         return Target(
             displayPath = displayPathOf(file.uri),
-            open = { context.contentResolver.openOutputStream(file.uri) ?: error("cannot open ${file.uri}") },
+            open = { SkFiles.write(context, file.uri) ?: error("cannot open ${file.uri}") },
             size = { file.length() },
             discard = { runCatching { file.delete() } },
         )
@@ -300,6 +300,7 @@ object SettingsExport {
      * so the automation reply names a path 白い熊 can actually open. Falls back to the URI.
      */
     private fun displayPathOf(uri: Uri): String {
+        if (SkFiles.isPath(uri)) return uri.path ?: uri.toString()
         val docId = runCatching { DocumentsContract.getDocumentId(uri) }.getOrNull() ?: return uri.toString()
         val volume = docId.substringBefore(':', "")
         val relative = docId.substringAfter(':', "")

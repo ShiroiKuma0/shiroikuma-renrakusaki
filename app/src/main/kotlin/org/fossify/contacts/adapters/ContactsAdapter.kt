@@ -425,7 +425,7 @@ class ContactsAdapter(
             val keyed = contactItems.map { it to effectiveSortKey(it) }.sortedWith(
                 compareBy<Pair<Contact, String>> { sectionRank(sectionTitleForSortKey(it.second)) }
                     .then(compareBy(collator) { foldKana(it.second) })
-            )
+            ).let { if (config.sorting and SORT_DESCENDING != 0) it.asReversed() else it }
 
             val sections = LinkedHashMap<String, MutableList<Contact>>()
             keyed.forEach { (contact, key) ->

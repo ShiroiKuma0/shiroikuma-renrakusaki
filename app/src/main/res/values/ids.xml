@@ -9,4 +9,9 @@
     <item name="shortcut_contact_image" type="id" />
     <!-- the layout listener that sizes a row's icon by its label (extensions/RowIcons.kt) -->
     <item name="row_icon_sizer" type="id" />
+    <!-- the filter head (filters/SkFilterHead.kt) and the end of the search field (filters/FilterHost.kt) -->
+    <item name="filters_tag_chip" type="id" />
+    <item name="filters_tag_pin" type="id" />
+    <item name="filters_tag_group" type="id" />
+    <item name="filters_field_tail" type="id" />
 </resources>
